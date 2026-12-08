@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # SPDX-FileCopyrightText: 2026 mintoriakamoto
-"""One entry point for every harness: `passpricing <command>`.
+"""One entry point for every harness: `feedrate <command>`.
 
 The installer puts a symlink to this file on PATH.  The symlink is resolved back
 to the checkout, so `git pull` updates the numbers every harness sees.
 
-    passpricing law          fit the single-sequence cost law
-    passpricing multi        fit the multi-tenant regime
-    passpricing admission    the controller and its scenarios (--regime multi)
-    passpricing kerv         the zero-weight limit and the pass bridge
-    passpricing check        every quoted number, with tolerances
-    passpricing tables       regenerate tables/ from data/raw
-    passpricing test         the contract suite
-    passpricing paper        the numbers the paper cites, in order
-    passpricing where        print the checkout this symlink resolves to
+    feedrate law          fit the single-sequence cost law
+    feedrate multi        fit the multi-tenant regime
+    feedrate admission    the controller and its scenarios (--regime multi)
+    feedrate kerv         the zero-weight limit and the pass bridge
+    feedrate check        every quoted number, with tolerances
+    feedrate tables       regenerate tables/ from data/raw
+    feedrate test         the contract suite
+    feedrate paper        the numbers the paper cites, in order
+    feedrate where        print the checkout this symlink resolves to
 
 Exit codes: 0 success, 1 a contract check failed, 2 usage error, 3 not found.
 """
@@ -64,7 +64,7 @@ def print_paper_numbers() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        prog="passpricing",
+        prog="feedrate",
         description="Pass-priced compute: fit, admission, and the zero-weight limit.")
     parser.add_argument("command", nargs="?", default="paper",
                         choices=sorted(set(COMMANDS) | {"paper", "where"}))

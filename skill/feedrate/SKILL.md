@@ -1,5 +1,5 @@
 ---
-name: pass-priced-form
+name: feedrate
 description: >
   The measured cost law for bandwidth-bound LLM inference on this class of
   hardware, and the admission policy it implies. Load when a question involves
@@ -66,20 +66,20 @@ against 31.91 ms at depth 0, +5.6 %.
 
 ## Commands
 
-The artifact is on PATH as `passpricing` when installed:
+The artifact is on PATH as `feedrate` when installed:
 
 ```sh
-passpricing law                    # refit from data/raw/lane-sweep7b
-passpricing multi                  # the multi-tenant regime and its errors
-passpricing admission --regime multi
-passpricing kerv                   # zero-weight limit, cards, pass bridge
-passpricing check                  # every quoted number, with tolerances
-passpricing test                   # 27 contract assertions
-passpricing where                  # the checkout this resolves to
-passpricing paper                  # the number table the paper cites
+feedrate law                    # refit from data/raw/lane-sweep7b
+feedrate multi                  # the multi-tenant regime and its errors
+feedrate admission --regime multi
+feedrate kerv                   # zero-weight limit, cards, pass bridge
+feedrate check                  # every quoted number, with tolerances
+feedrate test                   # 27 contract assertions
+feedrate where                  # the checkout this resolves to
+feedrate paper                  # the number table the paper cites
 ```
 
-No GPU, no network, no dependencies. `passpricing where` gives the checkout
+No GPU, no network, no dependencies. `feedrate where` gives the checkout
 path; `PAPER.md` there is the full argument, `docs/MEASUREMENT.md` the exact
 invocations.
 
@@ -106,10 +106,10 @@ invocations.
 * **Dropping a disagreeing point.** The 3-row multi-tenant run is non-monotone
   against 4 rows. It is excluded in code and printed as excluded, not deleted.
 * **A number with no artifact.** Every quoted value maps to a file under
-  `data/raw/` and a script under `src/`; `passpricing check` fails if one moves.
+  `data/raw/` and a script under `src/`; `feedrate check` fails if one moves.
 
 ## Cite
 
 `mintoriakamoto, "Pass Pricing: a measured cost law for bandwidth-bound
-inference", 2026, github.com/mintoriakamoto/pass-priced-form`. BibTeX in the
+inference", 2026, github.com/mintoriakamoto/feedrate`. BibTeX in the
 repository's `CITATION.cff`.

@@ -5,8 +5,8 @@
 # Install this artifact into every agent harness on the machine, once.
 #
 # The install is a symlink farm, not a copy: each harness's skills directory
-# gets a link to skill/pass-priced-form in this checkout, and ~/.local/bin gets
-# a link to bin/passpricing.  Because the links point INTO the clone, a single
+# gets a link to skill/feedrate in this checkout, and ~/.local/bin gets
+# a link to bin/feedrate.  Because the links point INTO the clone, a single
 # `git pull` updates the paper, the numbers and every harness at once.  There is
 # no per-harness package to rebuild and no second copy to drift.
 #
@@ -16,16 +16,16 @@
 #   ./install.sh --uninstall     remove only links that point into this clone
 #   ./install.sh --root DIR      add a harness skills directory (repeatable)
 #   ./install.sh --force         replace a stale real directory with a link
-#   ./install.sh --no-path       skip the ~/.local/bin/passpricing shim
+#   ./install.sh --no-path       skip the ~/.local/bin/feedrate shim
 #
 # No sudo, no network, no writes outside the roots listed by --list.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
-SKILL_SOURCE="$REPO/skill/pass-priced-form"
-BIN_SOURCE="$REPO/bin/passpricing"
-BIN_LINK="${HOME}/.local/bin/passpricing"
-MARKER="name: pass-priced-form"
+SKILL_SOURCE="$REPO/skill/feedrate"
+BIN_SOURCE="$REPO/bin/feedrate"
+BIN_LINK="${HOME}/.local/bin/feedrate"
+MARKER="name: feedrate"
 
 DRY_RUN=0
 UNINSTALL=0
@@ -62,8 +62,8 @@ roots=()
 for candidate in "${KNOWNS[@]}"; do
   [ -d "$candidate" ] && roots+=("$candidate")
 done
-if [ -n "${PASS_PRICING_SKILL_ROOTS:-}" ]; then
-  IFS=':' read -r -a env_roots <<< "$PASS_PRICING_SKILL_ROOTS"
+if [ -n "${FEEDRATE_SKILL_ROOTS:-}" ]; then
+  IFS=':' read -r -a env_roots <<< "$FEEDRATE_SKILL_ROOTS"
   for candidate in "${env_roots[@]}"; do
     [ -n "$candidate" ] && [ -d "$candidate" ] && roots+=("$candidate")
   done
@@ -130,7 +130,7 @@ remove_link() {  # remove_link <path> <expected-root>
 if [ "$UNINSTALL" -eq 1 ]; then
   echo "uninstalling from ${#roots[@]} harness root(s)"
   for root in "${roots[@]}"; do
-    remove_link "$root/pass-priced-form" "$SKILL_SOURCE"
+    remove_link "$root/feedrate" "$SKILL_SOURCE"
   done
   remove_link "$BIN_LINK" "$BIN_SOURCE"
   echo "done. links that pointed elsewhere were left alone."
@@ -142,7 +142,7 @@ echo "harness roots: ${#roots[@]}"
 echo
 printf '%-46s %-10s %s\n' "HARNESS ROOT" "STATE" "ACTION"
 for root in "${roots[@]}"; do
-  target="$root/pass-priced-form"
+  target="$root/feedrate"
   state=$(link_state "$target" "$SKILL_SOURCE")
   case "$state" in
     linked)  printf '%-46s %-10s %s\n' "$root" "$state" "ok" ;;
@@ -172,7 +172,7 @@ if [ "$WITH_PATH" -eq 1 ]; then
   esac
   case ":$PATH:" in
     *":${HOME}/.local/bin:"*) ;;
-    *) [ "$LIST_ONLY" -eq 0 ] && echo "note: ${HOME}/.local/bin is not on PATH; add it to use the passpricing shim" ;;
+    *) [ "$LIST_ONLY" -eq 0 ] && echo "note: ${HOME}/.local/bin is not on PATH; add it to use the feedrate shim" ;;
   esac
 fi
 
@@ -187,5 +187,5 @@ python3 -m unittest discover -s "$REPO/tests" >/dev/null 2>&1 \
 chmod +x "$BIN_SOURCE" "$REPO/install.sh"
 echo "  entry point: $(python3 "$BIN_SOURCE" where)"
 echo
-echo "installed. every harness now reads $REPO/skill/pass-priced-form."
+echo "installed. every harness now reads $REPO/skill/feedrate."
 echo "later, one 'git -C $REPO pull' updates all of them at once."

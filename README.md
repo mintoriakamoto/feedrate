@@ -3,7 +3,7 @@
 **A measured cost law for bandwidth-bound inference, the admission controller it
 implies, and its zero-weight limit.**
 
-[![tests](https://github.com/mintoriakamoto/pass-priced-form/actions/workflows/ci.yml/badge.svg)](https://github.com/mintoriakamoto/pass-priced-form/actions/workflows/ci.yml)
+[![tests](https://github.com/mintoriakamoto/feedrate/actions/workflows/ci.yml/badge.svg)](https://github.com/mintoriakamoto/feedrate/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Inference is priced per token or per FLOP. On a single accelerator this machine
@@ -24,8 +24,8 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ## Quick start
 
 ```sh
-git clone https://github.com/mintoriakamoto/pass-priced-form.git
-cd pass-priced-form
+git clone https://github.com/mintoriakamoto/feedrate.git
+cd feedrate
 make test      # 27 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
@@ -48,12 +48,12 @@ each of them. Nothing is copied, so there is exactly one checkout and one
 version of the truth.
 
 ```
-~/.agents/skills/pass-priced-form          ->  <clone>/skill/pass-priced-form
-~/.claude/skills/pass-priced-form          ->  <clone>/skill/pass-priced-form
-~/.config/opencode/skills/pass-priced-form ->  <clone>/skill/pass-priced-form
-~/.hermes/skills/pass-priced-form          ->  <clone>/skill/pass-priced-form
-~/.pi/skills/pass-priced-form              ->  <clone>/skill/pass-priced-form
-~/.local/bin/passpricing                   ->  <clone>/bin/passpricing
+~/.agents/skills/feedrate          ->  <clone>/skill/feedrate
+~/.claude/skills/feedrate          ->  <clone>/skill/feedrate
+~/.config/opencode/skills/feedrate ->  <clone>/skill/feedrate
+~/.hermes/skills/feedrate          ->  <clone>/skill/feedrate
+~/.pi/skills/feedrate              ->  <clone>/skill/feedrate
+~/.local/bin/feedrate                   ->  <clone>/bin/feedrate
 ```
 
 | harness | how it picks the skill up |
@@ -71,7 +71,7 @@ git -C <clone> pull     # paper, numbers and every harness at once
 ```
 
 If a harness moves or you add one, `./install.sh --root DIR` adds a root, or
-`PASS_PRICING_SKILL_ROOTS=dir:dir ./install.sh` re-targets at install time.
+`FEEDRATE_SKILL_ROOTS=dir:dir ./install.sh` re-targets at install time.
 `./install.sh --list` shows every path it would touch without writing anything,
 `--dry-run` prints the exact commands, and `./install.sh --uninstall` removes
 only the links that point into this checkout. A real directory already sitting
@@ -80,12 +80,12 @@ at the target is never deleted unless you pass `--force`.
 The command-line surface is the same for every harness:
 
 ```sh
-passpricing where        # the checkout this resolves to
-passpricing law          # refit the cost law from data/raw
-passpricing admission    # the controller and its scenarios
-passpricing kerv         # the zero-weight limit and the pass bridge
-passpricing check        # every quoted number, with tolerances
-passpricing test         # the contract suite
+feedrate where        # the checkout this resolves to
+feedrate law          # refit the cost law from data/raw
+feedrate admission    # the controller and its scenarios
+feedrate kerv         # the zero-weight limit and the pass bridge
+feedrate check        # every quoted number, with tolerances
+feedrate test         # the contract suite
 ```
 
 ## What is in here
@@ -169,11 +169,11 @@ report a problem.
 ## Cite
 
 ```bibtex
-@misc{mintoriakamoto2026passpricing,
+@misc{mintoriakamoto2026feedrate,
   title  = {Pass Pricing: a measured cost law for bandwidth-bound inference},
   author = {mintoriakamoto},
   year   = {2026},
-  note   = {Preprint and artifact, https://github.com/mintoriakamoto/pass-priced-form}
+  note   = {Preprint and artifact, https://github.com/mintoriakamoto/feedrate}
 }
 ```
 

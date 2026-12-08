@@ -58,7 +58,7 @@ interpreter. That is local execution, not data collection.
 temporary directory, a cache directory, or your home directory by default.
 
 `./install.sh` is the one exception, and it writes only symlinks: one per
-harness skills directory it detects, and `~/.local/bin/passpricing`. No file
+harness skills directory it detects, and `~/.local/bin/feedrate`. No file
 content leaves the checkout, nothing is uploaded, and `--uninstall` removes only
 links whose target is this clone. `--list` prints the exact paths first.
 

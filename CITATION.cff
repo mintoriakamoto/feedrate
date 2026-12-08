@@ -17,8 +17,8 @@ authors:
 date-released: "2026-12-08"
 version: "1.0.0"
 license: MIT
-repository-code: "https://github.com/mintoriakamoto/pass-priced-form"
-url: "https://github.com/mintoriakamoto/pass-priced-form"
+repository-code: "https://github.com/mintoriakamoto/feedrate"
+url: "https://github.com/mintoriakamoto/feedrate"
 keywords:
   - inference serving
   - cost model

@@ -432,8 +432,8 @@ No GPU is needed to check the paper. The raw measurements are in `data/raw/` and
 every derived number is recomputed from them.
 
 ```sh
-git clone https://github.com/mintoriakamoto/pass-priced-form.git
-cd pass-priced-form
+git clone https://github.com/mintoriakamoto/feedrate.git
+cd feedrate
 make test          # 27 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved

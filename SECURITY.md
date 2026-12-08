@@ -34,7 +34,7 @@ normalised, and `docs/PROVENANCE.md` for the transformation.
 ## Reporting a vulnerability
 
 Use GitHub's **Report a vulnerability** (Security → Advisories) on
-`mintoriakamoto/pass-priced-form`. If that is unavailable, open an issue that
+`mintoriakamoto/feedrate`. If that is unavailable, open an issue that
 describes the impact without a working exploit.
 
 Please include: the commit, the command, what you expected, and what happened.
