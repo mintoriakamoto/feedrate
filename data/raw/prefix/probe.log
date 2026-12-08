@@ -1,0 +1,42 @@
+{"case": "t1_cold_no_cache", "wall_s": 4.396, "prompt_n": 3970, "prompt_ms": 4390.254, "prompt_tps": 904.3, "cache_n": 0}
+{"case": "t2_same_prompt_cache", "wall_s": 0.345, "prompt_n": 4, "prompt_ms": 342.767, "prompt_tps": 11.7, "cache_n": 3966}
+{"case": "t3_prefix_plus_suffix", "wall_s": 0.639, "prompt_n": 245, "prompt_ms": 636.239, "prompt_tps": 385.1, "cache_n": 3970}
+{"case": "t4_repeat_t3", "wall_s": 0.347, "prompt_n": 4, "prompt_ms": 344.275, "prompt_tps": 11.6, "cache_n": 4211}
+{
+ "url": "http://127.0.0.1:8082",
+ "cases": [
+  {
+   "case": "t1_cold_no_cache",
+   "wall_s": 4.396,
+   "prompt_n": 3970,
+   "prompt_ms": 4390.254,
+   "prompt_tps": 904.3,
+   "cache_n": 0
+  },
+  {
+   "case": "t2_same_prompt_cache",
+   "wall_s": 0.345,
+   "prompt_n": 4,
+   "prompt_ms": 342.767,
+   "prompt_tps": 11.7,
+   "cache_n": 3966
+  },
+  {
+   "case": "t3_prefix_plus_suffix",
+   "wall_s": 0.639,
+   "prompt_n": 245,
+   "prompt_ms": 636.239,
+   "prompt_tps": 385.1,
+   "cache_n": 3970
+  },
+  {
+   "case": "t4_repeat_t3",
+   "wall_s": 0.347,
+   "prompt_n": 4,
+   "prompt_ms": 344.275,
+   "prompt_tps": 11.6,
+   "cache_n": 4211
+  }
+ ],
+ "speedup_warm_vs_cold": 12.81
+}

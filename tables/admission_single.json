@@ -1,0 +1,191 @@
+{
+  "law": {
+    "fixed_cost_ms": 26.5776,
+    "linear_coefficient_ms_per_row": 0.384762,
+    "quadratic_coefficient_ms_per_row_squared": 0.0260758,
+    "source": "data/raw/lane-sweep7b (one sequence's verify pass)"
+  },
+  "regime": "single",
+  "boundary_rows": 31.9255993935869,
+  "acceptance_curve": [
+    0.5415,
+    0.3899,
+    0.2807,
+    0.2021,
+    0.1455,
+    0.1048,
+    0.0754
+  ],
+  "acceptance_curve_source": "measured agent prose (a4_diverse)",
+  "tool_calls": null,
+  "results": [
+    {
+      "scenario": "four_agent_turns",
+      "items": 4,
+      "batched": {
+        "admitted": [
+          "request-0",
+          "request-1",
+          "request-2"
+        ],
+        "deferred": [
+          "request-3"
+        ],
+        "rows": 24,
+        "step_ms": 50.832,
+        "useful_tokens": 8.22,
+        "aggregate_tokens_per_second": 161.7,
+        "boundary_side": "pass-priced",
+        "marginal_row_ms": 1.636,
+        "pass_share": 0.5229,
+        "regime": "single"
+      },
+      "serial": {
+        "passes": 3,
+        "step_ms_total": 93.974,
+        "useful_tokens": 8.22,
+        "aggregate_tokens_per_second": 87.5
+      },
+      "gain": 1.849
+    },
+    {
+      "scenario": "two_turns_plus_rerank",
+      "items": 3,
+      "batched": {
+        "admitted": [
+          "request-0",
+          "request-1",
+          "rerank"
+        ],
+        "deferred": [],
+        "rows": 27,
+        "step_ms": 55.975,
+        "useful_tokens": 16.48,
+        "aggregate_tokens_per_second": 294.4,
+        "boundary_side": "pass-priced",
+        "marginal_row_ms": 1.793,
+        "pass_share": 0.4748,
+        "regime": "single"
+      },
+      "serial": {
+        "passes": 3,
+        "step_ms_total": 96.614,
+        "useful_tokens": 16.48,
+        "aggregate_tokens_per_second": 170.6
+      },
+      "gain": 1.726
+    },
+    {
+      "scenario": "over_boundary",
+      "items": 4,
+      "batched": {
+        "admitted": [
+          "request-0"
+        ],
+        "deferred": [
+          "request-1",
+          "request-2",
+          "request-3"
+        ],
+        "rows": 16,
+        "step_ms": 39.409,
+        "useful_tokens": 2.92,
+        "aggregate_tokens_per_second": 74.1,
+        "boundary_side": "pass-priced",
+        "marginal_row_ms": 1.219,
+        "pass_share": 0.6744,
+        "regime": "single"
+      },
+      "serial": {
+        "passes": 1,
+        "step_ms_total": 39.409,
+        "useful_tokens": 2.92,
+        "aggregate_tokens_per_second": 74.1
+      },
+      "gain": 1.0
+    },
+    {
+      "scenario": "one_turn_plus_twenty_four_classify",
+      "items": 25,
+      "batched": {
+        "admitted": [
+          "request-0",
+          "classify-0",
+          "classify-1",
+          "classify-2",
+          "classify-3",
+          "classify-4",
+          "classify-5",
+          "classify-6",
+          "classify-7",
+          "classify-8",
+          "classify-9",
+          "classify-10",
+          "classify-11",
+          "classify-12",
+          "classify-13",
+          "classify-14",
+          "classify-15",
+          "classify-16",
+          "classify-17",
+          "classify-18",
+          "classify-19",
+          "classify-20",
+          "classify-21",
+          "classify-22"
+        ],
+        "deferred": [
+          "classify-23"
+        ],
+        "rows": 31,
+        "step_ms": 63.564,
+        "useful_tokens": 25.74,
+        "aggregate_tokens_per_second": 404.9,
+        "boundary_side": "pass-priced",
+        "marginal_row_ms": 2.001,
+        "pass_share": 0.4181,
+        "regime": "single"
+      },
+      "serial": {
+        "passes": 24,
+        "step_ms_total": 652.059,
+        "useful_tokens": 25.74,
+        "aggregate_tokens_per_second": 39.5
+      },
+      "gain": 10.257
+    },
+    {
+      "scenario": "eight_parallel_tool_calls",
+      "items": 8,
+      "batched": {
+        "admitted": [
+          "tool-0",
+          "tool-1",
+          "tool-2",
+          "tool-3",
+          "tool-4",
+          "tool-5",
+          "tool-6"
+        ],
+        "deferred": [
+          "tool-7"
+        ],
+        "rows": 28,
+        "step_ms": 57.794,
+        "useful_tokens": 15.485,
+        "aggregate_tokens_per_second": 267.9,
+        "boundary_side": "pass-priced",
+        "marginal_row_ms": 1.845,
+        "pass_share": 0.4599,
+        "regime": "single"
+      },
+      "serial": {
+        "passes": 7,
+        "step_ms_total": 199.737,
+        "useful_tokens": 15.485,
+        "aggregate_tokens_per_second": 77.5
+      },
+      "gain": 3.456
+    }
+  ]
+}

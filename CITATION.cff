@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this cost law, its code or its measurements, cite this artifact."
+title: "Pass Pricing: a measured cost law for bandwidth-bound inference, its admission controller, and its zero-weight limit"
+abstract: >-
+  Inference is usually priced per token or per FLOP. Measured on a single
+  40 GiB accelerator, the cost of one forward pass is a fixed read of the
+  model's immutable weights plus a linear and a quadratic term in the rows
+  that ride along: T(M) = 26.578 + 0.3848*M + 0.0260758*M^2 ms, with a phase
+  boundary at 31.93 rows. Rows held out of the fit are predicted to -4.7% and
+  +13.5%. A second, independent binary reproduces the fixed cost to 0.2% and
+  shows the row price tripling when rows belong to different sequences. The
+  zero-weight limit of the same law is measured with a decision kernel that
+  streams no shared state.
+type: software
+authors:
+  - alias: mintoriakamoto
+date-released: "2026-12-08"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/mintoriakamoto/pass-priced-form"
+url: "https://github.com/mintoriakamoto/pass-priced-form"
+keywords:
+  - inference serving
+  - cost model
+  - roofline
+  - speculative decoding
+  - continuous batching
+  - memory bandwidth
+  - GPU

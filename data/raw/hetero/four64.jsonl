@@ -1,0 +1,2 @@
+{"n_kv_max": 8192, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 64, "tg": 64, "pl": 4, "n_kv": 512, "t_pp": 0.356251, "speed_pp": 718.594482, "t_tg": 1.928580, "speed_tg": 132.740143, "t": 2.284831, "speed": 224.086594}
+

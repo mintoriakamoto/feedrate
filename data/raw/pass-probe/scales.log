@@ -1,0 +1,52 @@
+host 2026-12-08T16:41:06-05:00
+40960 MiB, 13 MiB
+===== buffer 8 GB =====
+device: NVIDIA CMP 170HX  SMs=74  SM clock=1410 MHz
+buffer: 8.000 GB (500000000 float4)
+one        5.383 ms   1486.2 GB/s  (1 kernel over the whole buffer)
+serial     8.631 ms    926.9 GB/s  (651 dependent kernels, 12.29 MB each)
+serial*    7.835 ms   1021.0 GB/s  (same, 2368 blocks per launch)
+
+interpretation:
+  one >> serial  -> launch/dependency cost; fuse the layer chain
+  one == serial  -> memory ceiling; only fewer bytes help
+===== buffer 16 GB =====
+device: NVIDIA CMP 170HX  SMs=74  SM clock=1410 MHz
+buffer: 16.000 GB (1000000000 float4)
+one       10.809 ms   1480.2 GB/s  (1 kernel over the whole buffer)
+serial    14.341 ms   1115.7 GB/s  (651 dependent kernels, 24.58 MB each)
+serial*   14.099 ms   1134.8 GB/s  (same, 2368 blocks per launch)
+
+interpretation:
+  one >> serial  -> launch/dependency cost; fuse the layer chain
+  one == serial  -> memory ceiling; only fewer bytes help
+===== buffer 24 GB =====
+device: NVIDIA CMP 170HX  SMs=74  SM clock=1410 MHz
+buffer: 24.000 GB (1500000000 float4)
+one       16.869 ms   1422.8 GB/s  (1 kernel over the whole buffer)
+serial    19.873 ms   1207.7 GB/s  (651 dependent kernels, 36.87 MB each)
+serial*   19.730 ms   1216.4 GB/s  (same, 2368 blocks per launch)
+
+interpretation:
+  one >> serial  -> launch/dependency cost; fuse the layer chain
+  one == serial  -> memory ceiling; only fewer bytes help
+===== buffer 30 GB =====
+device: NVIDIA CMP 170HX  SMs=74  SM clock=1410 MHz
+buffer: 30.000 GB (1875000000 float4)
+one       20.308 ms   1477.2 GB/s  (1 kernel over the whole buffer)
+serial    23.768 ms   1262.2 GB/s  (651 dependent kernels, 46.08 MB each)
+serial*   23.728 ms   1264.4 GB/s  (same, 2368 blocks per launch)
+
+interpretation:
+  one >> serial  -> launch/dependency cost; fuse the layer chain
+  one == serial  -> memory ceiling; only fewer bytes help
+===== buffer 34 GB =====
+device: NVIDIA CMP 170HX  SMs=74  SM clock=1410 MHz
+buffer: 34.000 GB (2125000000 float4)
+one       23.006 ms   1477.9 GB/s  (1 kernel over the whole buffer)
+serial    26.453 ms   1285.3 GB/s  (651 dependent kernels, 52.23 MB each)
+serial*   26.466 ms   1284.6 GB/s  (same, 2368 blocks per launch)
+
+interpretation:
+  one >> serial  -> launch/dependency cost; fuse the layer chain
+  one == serial  -> memory ceiling; only fewer bytes help

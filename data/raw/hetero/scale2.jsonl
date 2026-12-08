@@ -1,0 +1,3 @@
+{"n_kv_max": 8192, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 64, "tg": 64, "pl": 2, "n_kv": 256, "t_pp": 0.234440, "speed_pp": 545.981934, "t_tg": 1.964039, "speed_tg": 65.171822, "t": 2.198479, "speed": 116.444145}
+{"n_kv_max": 8192, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 128, "tg": 64, "pl": 2, "n_kv": 384, "t_pp": 0.280393, "speed_pp": 913.004211, "t_tg": 1.911467, "speed_tg": 66.964279, "t": 2.191860, "speed": 175.193680}
+

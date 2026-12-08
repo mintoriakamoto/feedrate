@@ -1,0 +1,25 @@
+# Every number the paper quotes
+
+Regenerate with `make tables`.  Each row names the script that computes
+the value and the raw file it reads, so a moved number is traceable.
+
+| value | unit | what | script | raw |
+|---:|---|---|---|---|
+| 26.577617 | ms | fixed pass, single regime | `src/cost_law.py` | `data/raw/lane-sweep7b/verify*.jsonl` |
+| 0.38476201 | ms/row | linear row price, single | `src/cost_law.py` | `data/raw/lane-sweep7b/verify*.jsonl` |
+| 0.026075788 | ms/row^2 | attention term, single | `src/cost_law.py` | `data/raw/lane-sweep7b/verify*.jsonl` |
+| 31.925617 | rows | phase boundary, single | `src/cost_law.py` | `data/raw/lane-sweep7b/verify*.jsonl` |
+| 639.42381 | GB/s | feed of one weight pass | `src/cost_law.py` | `16,994,361,344 B divided by the fixed cost` |
+| 25.512595 | ms | fixed pass, multi-tenant | `src/multi_tenant_fit.py` | `data/raw/hetero/*.jsonl` |
+| 1.314646 | ms/row | linear row price, multi-tenant | `src/multi_tenant_fit.py` | `data/raw/hetero/*.jsonl` |
+| 0.053213864 | ms/row^2 | attention term, multi-tenant | `src/multi_tenant_fit.py` | `data/raw/hetero/*.jsonl` |
+| 21.896007 | rows | phase boundary, multi-tenant | `src/multi_tenant_fit.py` | `data/raw/hetero/*.jsonl` |
+| 7.6491808e+11 | rows/s | kerv decide_z, L2 resident | `src/weightless_limit.py` | `data/raw/kerv/sustained.json` |
+| 956.1476 | GB/s | kerv decide_z feed, L2 resident | `src/weightless_limit.py` | `data/raw/kerv/sustained.json` |
+| 6.6183715e+11 | rows/s | kerv decide_z, past L2 | `src/weightless_limit.py` | `data/raw/kerv/sustained.json` |
+| 2.8728724e+11 | rows/s | kerv decide_2bit | `src/weightless_limit.py` | `data/raw/kerv/sustained2.json` |
+| 2.3441371e+12 | answers/s | kerv decide_multi, M=16 | `src/weightless_limit.py` | `data/raw/kerv/sustained2.json` |
+| 11.829647 | us | launch overhead per call | `src/weightless_limit.py` | `data/raw/kerv/measured.json compared with sustained.json` |
+| 10.458636 | cards | cards needed for 8e12 decisions/s | `src/weightless_limit.py` | `8e12 divided by the measured rate` |
+| 2.0329687e+10 | decisions | kerv decisions per lane fixed cost | `src/weightless_limit.py` | `measured rate times 26.5776 ms` |
+| 393.5132 | pass/s | 8e12 decisions/s in weight passes | `src/weightless_limit.py` | `8e12 divided by decisions per fixed cost` |

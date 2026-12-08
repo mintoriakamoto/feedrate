@@ -1,0 +1,173 @@
+{
+ "runs": [
+  {
+   "kernel": "zspace",
+   "n": 2097152,
+   "bytes_per_dec": 1.25,
+   "median_s": 1.8064001778839156e-05,
+   "best_s": 1.7292000848101452e-05,
+   "rows_per_s": 116095648443.56259,
+   "best_rows_per_s": 121278735666.3965,
+   "implied_gbs": 145.11956055445324
+  },
+  {
+   "kernel": "zspace",
+   "n": 8388608,
+   "bytes_per_dec": 1.25,
+   "median_s": 2.4345001293113455e-05,
+   "best_s": 2.391499947407283e-05,
+   "rows_per_s": 344572090960.3283,
+   "best_rows_per_s": 350767643089.2007,
+   "implied_gbs": 430.7151137004104
+  },
+  {
+   "kernel": "zspace",
+   "n": 16777216,
+   "bytes_per_dec": 1.25,
+   "median_s": 3.3762997190933675e-05,
+   "best_s": 3.328199818497524e-05,
+   "rows_per_s": 496911334770.51495,
+   "best_rows_per_s": 504092810376.2074,
+   "implied_gbs": 621.1391684631437
+  },
+  {
+   "kernel": "binary2bit",
+   "n": 8388608,
+   "bytes_per_dec": 2.25,
+   "median_s": 5.061399861006066e-05,
+   "best_s": 4.284000169718638e-05,
+   "rows_per_s": 165736915287.55402,
+   "best_rows_per_s": 195812503913.8582,
+   "implied_gbs": 372.9080593969965
+  },
+  {
+   "kernel": "binary2bit",
+   "n": 16777216,
+   "bytes_per_dec": 2.25,
+   "median_s": 7.055100286379457e-05,
+   "best_s": 6.966000000829808e-05,
+   "rows_per_s": 237802657920.96555,
+   "best_rows_per_s": 240844329572.22873,
+   "implied_gbs": 535.0559803221724
+  },
+  {
+   "kernel": "multi_m16",
+   "n": 2097152,
+   "answers_per_row": 15,
+   "bytes_per_dec": 1.25,
+   "median_s": 2.787199991871603e-05,
+   "best_s": 2.7381000109016895e-05,
+   "rows_per_s": 75242250506.4577,
+   "answers_per_s": 1128633757596.8655,
+   "best_answers_per_s": 1148872571299.5684,
+   "implied_gbs": 94.05281313307214
+  },
+  {
+   "kernel": "multi_m16",
+   "n": 16777216,
+   "answers_per_row": 15,
+   "bytes_per_dec": 1.25,
+   "median_s": 0.00011941300181206316,
+   "best_s": 0.00011847100176964886,
+   "rows_per_s": 140497397648.57965,
+   "answers_per_s": 2107460964728.6948,
+   "best_answers_per_s": 2124218046955.6257,
+   "implied_gbs": 175.62174706072457
+  }
+ ],
+ "conversion": {
+  "claim": "8e12 decisions/s",
+  "measured_per_card": {
+   "zspace_rows_per_s": 496911334770.51495,
+   "binary2bit_rows_per_s": 237802657920.96555,
+   "multi16_answers_per_s": 2107460964728.6948
+  },
+  "cards_needed": {
+   "as_zspace_rows": 16.099451632944906,
+   "as_2bit_rows": 33.641339713952334,
+   "as_multi16_answers": 3.796037095771254
+  },
+  "feed_bytes_per_s_at_1.25B": 10000000000000.0,
+  "feed_bytes_per_s_at_2.25B": 18000000000000.0,
+  "per_day_if_claim_were_per_day": 92592592.5925926,
+  "nvsmi_before_after": [
+   [
+    {
+     "kernel": "zspace",
+     "n": 2097152,
+     "bytes_per_dec": 1.25,
+     "median_s": 1.8064001778839156e-05,
+     "best_s": 1.7292000848101452e-05,
+     "rows_per_s": 116095648443.56259,
+     "best_rows_per_s": 121278735666.3965,
+     "implied_gbs": 145.11956055445324
+    },
+    {
+     "kernel": "zspace",
+     "n": 8388608,
+     "bytes_per_dec": 1.25,
+     "median_s": 2.4345001293113455e-05,
+     "best_s": 2.391499947407283e-05,
+     "rows_per_s": 344572090960.3283,
+     "best_rows_per_s": 350767643089.2007,
+     "implied_gbs": 430.7151137004104
+    },
+    {
+     "kernel": "zspace",
+     "n": 16777216,
+     "bytes_per_dec": 1.25,
+     "median_s": 3.3762997190933675e-05,
+     "best_s": 3.328199818497524e-05,
+     "rows_per_s": 496911334770.51495,
+     "best_rows_per_s": 504092810376.2074,
+     "implied_gbs": 621.1391684631437
+    },
+    {
+     "kernel": "binary2bit",
+     "n": 8388608,
+     "bytes_per_dec": 2.25,
+     "median_s": 5.061399861006066e-05,
+     "best_s": 4.284000169718638e-05,
+     "rows_per_s": 165736915287.55402,
+     "best_rows_per_s": 195812503913.8582,
+     "implied_gbs": 372.9080593969965
+    },
+    {
+     "kernel": "binary2bit",
+     "n": 16777216,
+     "bytes_per_dec": 2.25,
+     "median_s": 7.055100286379457e-05,
+     "best_s": 6.966000000829808e-05,
+     "rows_per_s": 237802657920.96555,
+     "best_rows_per_s": 240844329572.22873,
+     "implied_gbs": 535.0559803221724
+    },
+    {
+     "kernel": "multi_m16",
+     "n": 2097152,
+     "answers_per_row": 15,
+     "bytes_per_dec": 1.25,
+     "median_s": 2.787199991871603e-05,
+     "best_s": 2.7381000109016895e-05,
+     "rows_per_s": 75242250506.4577,
+     "answers_per_s": 1128633757596.8655,
+     "best_answers_per_s": 1148872571299.5684,
+     "implied_gbs": 94.05281313307214
+    },
+    {
+     "kernel": "multi_m16",
+     "n": 16777216,
+     "answers_per_row": 15,
+     "bytes_per_dec": 1.25,
+     "median_s": 0.00011941300181206316,
+     "best_s": 0.00011847100176964886,
+     "rows_per_s": 140497397648.57965,
+     "answers_per_s": 2107460964728.6948,
+     "best_answers_per_s": 2124218046955.6257,
+     "implied_gbs": 175.62174706072457
+    }
+   ],
+   "1410 MHz, 1215 MHz, 62.58 W, 32.50, 0 %, 28874 MiB"
+  ]
+ }
+}

@@ -1,0 +1,115 @@
+---
+name: pass-priced-form
+description: >
+  The measured cost law for bandwidth-bound LLM inference on this class of
+  hardware, and the admission policy it implies. Load when a question involves
+  tokens per second, batching, batch size, speculative decoding throughput,
+  KV-cache cost, GPU memory bandwidth, serving capacity, cost per token,
+  "how many requests per GPU", "why is decode slow", or sizing a fleet for a
+  decision-rate or token-rate claim. Gives measured constants (fixed pass
+  26.58 ms, marginal row 0.85 ms at M=9, phase boundary 31.9 rows), the
+  multi-tenant correction (boundary 21.9, row price 3.4x), and the arithmetic
+  that prices a decisions-per-second claim in cards. Triggers: cost model,
+  roofline, MBU, batch sizing, continuous batching, speculative acceptance,
+  prefill vs decode, kerv, pass pricing.
+license: MIT
+---
+
+# Pass pricing
+
+One forward pass of a bandwidth-bound decoder costs a **fixed read of the
+model's immutable weights** plus a linear and a quadratic term in the rows that
+ride along:
+
+```
+T(M) = 26.5776 + 0.384762·M + 0.0260758·M²   ms        M* = 31.93 rows
+```
+
+Fitted on `llama-bench` verify passes (rows 1, 9, 17, 33 at depth 0), with rows
+2 and 4 held out and predicted at −4.7 % and +13.5 %. The fixed term is
+16 994 361 344 B ÷ 639.4 GB/s, so it is a weight read, not a fitted intercept.
+
+## When this changes an answer
+
+* Someone quotes tokens/s without saying whether it was one stream, a batch, or
+  a repeated block. The same card measures 246 t/s on a repeated block and
+  91 t/s on diverse agent prose.
+* Someone sizes a cluster for tokens/s by dividing a single-stream rate. The law
+  says capacity is **rows per pass**, and the marginal row is 25–31× cheaper
+  than a pass.
+* Someone assumes a batch is a batch. It is not: foreign rows cost 3.4× more
+  than rows from one sequence's draft chain, and the boundary falls from 31.9
+  to 21.9 rows.
+* Someone compares a language decoder's bandwidth to a decision kernel's. The
+  decoder pays dequantisation, matvec and KV; the decision kernel does not.
+
+## Measured constants
+
+| quantity | value | meaning |
+|---|---:|---|
+| fixed pass `W` | 26.5776 ms | one read of the weights at 639 GB/s |
+| row price `a` | 0.384762 ms/row | KV plus the linear parts of the forward |
+| attention `b` | 0.0260758 ms/row² | grows with rows per row |
+| boundary `M*` | 31.93 rows | where `b·M² = W` |
+| marginal row at 9 | 0.854 ms | 31 rows for the price of one pass |
+| multi-tenant `W` | 25.5126 ms | same pass, independent binary, 4 % apart |
+| multi-tenant `a` | 1.31465 ms/row | 3.4× the single-sequence price |
+| multi-tenant `M*` | 21.90 rows | lower, because foreign rows cost more |
+| read ceiling | 1482 GB/s | one kernel, any buffer size, card idle |
+| lane feed | 639 GB/s | 43 % of the ceiling; 43 % of the pass is compute |
+| kerv `decide_z` | 764.9e9 rows/s = 956.1 GB/s | a kernel with no shared weights |
+| kerv launch overhead | 11.8 µs | why one timed call understates by 54 % |
+| 8e12 decisions/s | 10.5 cards | arithmetic at 1.25 B/decision |
+
+Depth is not the dominant term: at 8192 tokens of KV the 9-row pass is 33.71 ms
+against 31.91 ms at depth 0, +5.6 %.
+
+## Commands
+
+The artifact is on PATH as `passpricing` when installed:
+
+```sh
+passpricing law                    # refit from data/raw/lane-sweep7b
+passpricing multi                  # the multi-tenant regime and its errors
+passpricing admission --regime multi
+passpricing kerv                   # zero-weight limit, cards, pass bridge
+passpricing check                  # every quoted number, with tolerances
+passpricing test                   # 27 contract assertions
+passpricing where                  # the checkout this resolves to
+passpricing paper                  # the number table the paper cites
+```
+
+No GPU, no network, no dependencies. `passpricing where` gives the checkout
+path; `PAPER.md` there is the full argument, `docs/MEASUREMENT.md` the exact
+invocations.
+
+## How to use the law in an answer
+
+1. Read the workload before the number. One sequence or many? Speculative or
+   dense? Repeated block or diverse prose?
+2. Price a pass, then a row. `T(M)` for the pass, `a + 2bM` for the marginal
+   row. Never multiply a single-stream rate by a batch size.
+3. Check the boundary. Below `M*`, widen the pass; above it, open another pass.
+4. For foreign rows use the multi-tenant coefficients, not the single ones.
+5. For a claim about decisions/s, convert to feed (`× bytes/decision`) and then
+   to cards against a measured rate. Never accept an unmeasured multiplier.
+
+## Failure modes this artifact exists to prevent
+
+* **Throughput without a workload label.** 167 t/s was predicted for four
+  speculative 8-row turns; the correct multi-tenant figure is 91.1 t/s and the
+  hardware measures 105.5 t/s. The prediction is withdrawn in the paper.
+* **A throughput claim from a one-shot timing.** An 11.8 µs launch on a 21.9 µs
+  kernel is a 54 % error. Medians of repeated launches, or nothing.
+* **A fleet number treated as a demonstration.** 8e12 decisions/s needs
+  10 TB/s of feed. That is 10.5 cards of this class; it is arithmetic.
+* **Dropping a disagreeing point.** The 3-row multi-tenant run is non-monotone
+  against 4 rows. It is excluded in code and printed as excluded, not deleted.
+* **A number with no artifact.** Every quoted value maps to a file under
+  `data/raw/` and a script under `src/`; `passpricing check` fails if one moves.
+
+## Cite
+
+`mintoriakamoto, "Pass Pricing: a measured cost law for bandwidth-bound
+inference", 2026, github.com/mintoriakamoto/pass-priced-form`. BibTeX in the
+repository's `CITATION.cff`.

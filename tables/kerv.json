@@ -1,0 +1,59 @@
+{
+  "claim_per_second": 8000000000000.0,
+  "sustained_rates": [
+    {
+      "kernel": "decide_z",
+      "rows_per_second": 764918080134.7854,
+      "gigabytes_per_second": 956.1476001684817,
+      "bytes_per_decision": 1.25,
+      "working_set_megabytes": 20.97152,
+      "fraction_of_read_ceiling": 64.51738192769783
+    },
+    {
+      "kernel": "decide_z",
+      "rows_per_second": 633034410467.1608,
+      "gigabytes_per_second": 791.293013083951,
+      "bytes_per_decision": 1.25,
+      "working_set_megabytes": 41.94304,
+      "fraction_of_read_ceiling": 53.393590626447434
+    },
+    {
+      "kernel": "decide_z",
+      "rows_per_second": 661837150039.1608,
+      "gigabytes_per_second": 827.296437548951,
+      "bytes_per_decision": 1.25,
+      "working_set_megabytes": 83.88608,
+      "fraction_of_read_ceiling": 55.8229714945311
+    }
+  ],
+  "two_bit": {
+    "rows_per_second": 287287244448.00397,
+    "gigabytes_per_second": 646.3963000080089,
+    "fraction_of_read_ceiling": 43.61648448097226
+  },
+  "multi_threshold": {
+    "answers_per_second": 2344137122354.7256
+  },
+  "launch_overhead": {
+    "single_call_rows_per_second": 496911334770.51495,
+    "amortised_rows_per_second": 764918080134.7854,
+    "overhead_microseconds": 11.829647155536806,
+    "single_call_slower_percent": 53.93452042868816
+  },
+  "cards": {
+    "as z-space rows, L2 resident": 10.458636300753055,
+    "as z-space rows, past L2": 12.087565648931374,
+    "as 2-bit feature rows": 27.846694047872763,
+    "as M=16 threshold answers": 3.412769638648043
+  },
+  "feed_bytes_per_second": 10000000000000.0,
+  "feed_terabytes_per_second": 10.0,
+  "seconds_for_one_card": 10.458636300753055,
+  "claim_per_day": 92592592.5925926,
+  "decisions_per_fixed_cost": 20329686766.590275,
+  "pass_equivalents_per_second": 393.5131953507109,
+  "cross_check_pass_equivalents_per_second": 393.51319535071093,
+  "read_ceiling_gigabytes_per_second": 1482.0,
+  "lane_fixed_cost_ms": 26.5776,
+  "lane_fraction_of_read_ceiling": 43.146034232067905
+}

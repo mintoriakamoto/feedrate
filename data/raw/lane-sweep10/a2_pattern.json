@@ -1,0 +1,1 @@
+{"prompt_kind": "pattern", "temp": 0.0, "top_k": 1, "top_p": 1.0, "prefill_tokens": 3973, "prefill_tps": 903.8, "decode_tokens": 400, "decode_tps": 145.6, "drafted": 609, "accepted": 311, "accept_pct": 51.1, "steps": 89, "drafted_per_step": 6.84, "tokens_per_step": 4.49, "wall_s": 7.14}

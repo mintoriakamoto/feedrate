@@ -1,0 +1,1 @@
+{"prompt_kind": "diverse", "temp": 0.8, "top_k": 40, "top_p": 0.95, "prefill_tokens": 496, "prefill_tps": 538.2, "decode_tokens": 400, "decode_tps": 90.9, "drafted": 993, "accepted": 254, "accept_pct": 25.6, "steps": 146, "drafted_per_step": 6.8, "tokens_per_step": 2.74, "wall_s": 5.53}

@@ -1,0 +1,4 @@
+{"n_kv_max": 8448, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 32, "tg": 64, "pl": 3, "n_kv": 288, "t_pp": 0.197344, "speed_pp": 486.460175, "t_tg": 2.440419, "speed_tg": 78.675018, "t": 2.637763, "speed": 109.183426}
+{"n_kv_max": 8448, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 64, "tg": 64, "pl": 3, "n_kv": 384, "t_pp": 0.223600, "speed_pp": 858.676208, "t_tg": 2.389882, "speed_tg": 80.338692, "t": 2.613482, "speed": 146.930420}
+{"n_kv_max": 8448, "n_batch": 8192, "n_ubatch": 512, "flash_attn": 1, "is_pp_shared": 0, "n_gpu_layers": 999, "n_threads": 16, "n_threads_batch": 16, "pp": 128, "tg": 64, "pl": 3, "n_kv": 576, "t_pp": 0.392838, "speed_pp": 977.502197, "t_tg": 2.390184, "speed_tg": 80.328545, "t": 2.783022, "speed": 206.969269}
+

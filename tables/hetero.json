@@ -1,0 +1,85 @@
+{
+  "law": {
+    "fixed_cost_ms": 25.512595335870785,
+    "linear_coefficient_ms_per_row": 1.3146459587329236,
+    "quadratic_coefficient_ms_per_row_squared": 0.053213864096448606,
+    "phase_boundary_rows": 21.89600694925534,
+    "source": "llama-batched-bench, rows=[1, 2, 4, 8, 16, 32]"
+  },
+  "excluded_rows": [
+    3
+  ],
+  "table": [
+    {
+      "rows": 1,
+      "samples": 3,
+      "measured_ms": 26.659,
+      "multi_tenant_law_ms": 26.88,
+      "multi_tenant_error_percent": 0.83,
+      "single_sequence_law_ms": 26.988,
+      "single_sequence_error_percent": 1.24,
+      "used_in_fit": true
+    },
+    {
+      "rows": 2,
+      "samples": 2,
+      "measured_ms": 30.277,
+      "multi_tenant_law_ms": 28.355,
+      "multi_tenant_error_percent": -6.35,
+      "single_sequence_law_ms": 27.451,
+      "single_sequence_error_percent": -9.33,
+      "used_in_fit": true
+    },
+    {
+      "rows": 3,
+      "samples": 3,
+      "measured_ms": 37.607,
+      "multi_tenant_law_ms": 29.935,
+      "multi_tenant_error_percent": -20.4,
+      "single_sequence_law_ms": 27.967,
+      "single_sequence_error_percent": -25.63,
+      "used_in_fit": false
+    },
+    {
+      "rows": 4,
+      "samples": 13,
+      "measured_ms": 30.056,
+      "multi_tenant_law_ms": 31.623,
+      "multi_tenant_error_percent": 5.21,
+      "single_sequence_law_ms": 28.534,
+      "single_sequence_error_percent": -5.06,
+      "used_in_fit": true
+    },
+    {
+      "rows": 8,
+      "samples": 1,
+      "measured_ms": 38.508,
+      "multi_tenant_law_ms": 39.435,
+      "multi_tenant_error_percent": 2.41,
+      "single_sequence_law_ms": 31.325,
+      "single_sequence_error_percent": -18.66,
+      "used_in_fit": true
+    },
+    {
+      "rows": 16,
+      "samples": 1,
+      "measured_ms": 61.127,
+      "multi_tenant_law_ms": 60.17,
+      "multi_tenant_error_percent": -1.57,
+      "single_sequence_law_ms": 39.409,
+      "single_sequence_error_percent": -35.53,
+      "used_in_fit": true
+    },
+    {
+      "rows": 32,
+      "samples": 1,
+      "measured_ms": 121.908,
+      "multi_tenant_law_ms": 122.072,
+      "multi_tenant_error_percent": 0.13,
+      "single_sequence_law_ms": 65.592,
+      "single_sequence_error_percent": -46.2,
+      "used_in_fit": true
+    }
+  ],
+  "record_count": 24
+}

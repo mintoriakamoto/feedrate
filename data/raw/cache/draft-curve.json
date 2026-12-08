@@ -1,0 +1,65 @@
+{
+  "source": "slot counters absent in this build; cumulative metrics used, monotonicity verified",
+  "window": {
+    "drafts": 509,
+    "draft_tokens": 2545,
+    "accepted": 1576,
+    "predicted": null,
+    "note": "decode tok/s from separate request wall times"
+  },
+  "acceptance_rate": 0.6193,
+  "mean_accepted_len": 3.096,
+  "mean_draft_len": 5.0,
+  "per_position_cumulative": {
+    "0": 3775,
+    "1": 3118,
+    "2": 2539,
+    "3": 2082,
+    "4": 1721
+  },
+  "per_draft_accept_by_depth": [
+    {
+      "depth": 0,
+      "accepts_per_draft": 0.8736
+    },
+    {
+      "depth": 1,
+      "accepts_per_draft": 0.7216
+    },
+    {
+      "depth": 2,
+      "accepts_per_draft": 0.5876
+    },
+    {
+      "depth": 3,
+      "accepts_per_draft": 0.4818
+    },
+    {
+      "depth": 4,
+      "accepts_per_draft": 0.3983
+    }
+  ],
+  "requests_benchmarked": 12,
+  "p_accept_given_reached": [
+    {
+      "depth": 0,
+      "p": 0.8736
+    },
+    {
+      "depth": 1,
+      "p": 0.826
+    },
+    {
+      "depth": 2,
+      "p": 0.8143
+    },
+    {
+      "depth": 3,
+      "p": 0.8199
+    },
+    {
+      "depth": 4,
+      "p": 0.8267
+    }
+  ]
+}
