@@ -193,6 +193,12 @@ def check_contract(law: dict, multi: dict, weightless: dict,
          < 0.05),
         ("one subprocess hook costs 12.44 ms on this machine",
          abs(pricing["transport"]["per_call_ms"] - 12.438) < 0.5),
+        ("the decision term is 1.6e-9 percent of the batched cost",
+         abs(pricing["totals"]["decision_share_pct"] - 1.588e-9) < 1e-10),
+        ("the transport term is 15.1 percent of the batched cost",
+         abs(pricing["totals"]["transport_share_pct"] - 15.11) < 0.5),
+        ("batching with crossings included is 4.34x",
+         abs(pricing["totals"]["gain"] - 4.336) < 0.05),
     ]
     failed = [name for name, passed in checks if not passed]
     for name, passed in checks:

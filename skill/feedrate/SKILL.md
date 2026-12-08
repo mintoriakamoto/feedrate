@@ -65,7 +65,7 @@ Fitted on `llama-bench` verify passes (rows 1, 9, 17, 33 at depth 0), with rows
 | 8e12 decisions/s | 10.5 cards | arithmetic at 1.25 B/decision |
 | eight tool calls, batched | 658.7 ms | 559.1 ms of it is the model writing them |
 | generation share | 84.9 % | with a per-call subprocess hook; 100 % in-process |
-| decision share | 1.6e-7 % | one row per call at 764.9e9 rows/s |
+| decision share | 1.6e-9 % | one row per call at 764.9e9 rows/s |
 | in-process dispatch | 30.7 ns/call | measured on this workstation |
 | interpreter spawn | 12.438 ms/spawn | the floor for any per-call subprocess hook |
 
@@ -84,7 +84,7 @@ feedrate kerv                   # zero-weight limit, cards, pass bridge
 feedrate tools                  # a tool-call workload priced in three terms
 feedrate transport              # time dispatch against a spawn
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 34 contract assertions
+feedrate test                   # 44 contract assertions
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```

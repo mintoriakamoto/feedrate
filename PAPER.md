@@ -25,7 +25,7 @@ Because the fixed term is paid whether a pass carries one row or thirty-three,
 the marginal price of a row at nine rows is 0.85 ms against a 26.58 ms pass, a
 31 : 1 ratio. That ratio yields a phase boundary at 31.9 rows and an admission
 policy that measures 1.85× on four turns from one sequence. A second, independent
-binary reproduces the fixed term to 0.2 % and shows the policy breaks when the
+binary reproduces the fixed term, 4.0 % apart, and shows the policy breaks when
 rows belong to different sequences: the row price triples, the boundary falls to
 21.9, and the single-sequence law overstates multi-tenant throughput by 23 %, 55 %
 and 86 % at 8, 16 and 32 rows.
@@ -80,8 +80,9 @@ correction that appears when the rows are not all yours.
 One machine: AMD Ryzen 9 9950X, one NVIDIA CMP 170HX (GA100, 74 SMs, compute
 capability 8.0, 40 MiB L2, 40 960 MiB HBM2e, 1410 MHz SM clock, 250 W cap,
 1.56 TB/s specification). One model: a 27.3 B-parameter Qwen-family checkpoint,
-4.85 bits per parameter, 16 994 361 344 bytes across 770 tensors, q4_0 KV cache,
-262 144-token context. The model is resident for every measurement.
+4.98 bits per parameter across the file (16 994 361 344 bytes over 27 320 697 856
+parameters; the Q4_K_M tensor format is nominally 4.85 bpw), 770 tensors, q4_0 KV
+cache, 262 144-token context. The model is resident for every measurement.
 
 Four measurement paths, chosen so that no claim rests on one binary:
 
@@ -455,8 +456,8 @@ step time at the resulting row count. Everything else is rounding.
 ## 10. What this does not say
 
 **One card, one model.** Every number is one CMP 170HX and one 27.3 B
-checkpoint at 4.85 bits per parameter. The law's form should transfer; the
-coefficients will not. A model that fits in L2 has no pass to price.
+checkpoint at 4.98 bits per parameter across the file. The law's form should
+transfer; the coefficients will not. A model that fits in L2 has no pass to price.
 
 **One prompt distribution.** The acceptance curve is agent prose. On a
 repetitive block the same lane measured 246 t/s and 100 % acceptance, which is a
@@ -488,7 +489,7 @@ every derived number is recomputed from them.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test          # 34 contract tests, no network, no GPU
+make test          # 44 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved
 cat tables/PAPER-NUMBERS.md
@@ -520,7 +521,7 @@ during the work:
 | tool-call pricing | `src/tool_pricing.py` | generation, decision and transport for a tool workload |
 | transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 34 assertions tied to raw files |
+| contract tests | `tests/test_contract.py` | 44 assertions tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |
 

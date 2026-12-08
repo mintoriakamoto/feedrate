@@ -39,7 +39,6 @@ COMMANDS = {
     "transport": ("bench_transport.py", []),
     "check": ("reproduce.py", ["--check"]),
     "tables": ("reproduce.py", []),
-    "test": ("reproduce.py", ["--check"]),
 }
 
 
@@ -71,7 +70,7 @@ def main() -> int:
         prog="feedrate",
         description="Pass-priced compute: fit, admission, and the zero-weight limit.")
     parser.add_argument("command", nargs="?", default="paper",
-                        choices=sorted(set(COMMANDS) | {"paper", "where"}))
+                        choices=sorted(set(COMMANDS) | {"paper", "where", "test"}))
     parser.add_argument("extra", nargs=argparse.REMAINDER,
                         help="passed through, e.g. --regime multi")
     arguments = parser.parse_args()

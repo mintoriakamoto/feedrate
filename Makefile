@@ -9,7 +9,7 @@ PYTHON ?= python3
 
 all: test check
 
-## test: the 34 contract assertions, recomputed from data/raw
+## test: the 44 contract assertions, recomputed from data/raw
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 
@@ -32,9 +32,12 @@ bench:
 
 ## paper: a PDF, if pandoc is installed; the markdown is the source of truth
 paper:
-	@command -v pandoc >/dev/null || { echo "pandoc not installed; read PAPER.md"; exit 0; }
-	pandoc PAPER.md -o PAPER.pdf --pdf-engine=xelatex \
-	    -V geometry:margin=1in -V fontsize=11pt
+	@if command -v pandoc >/dev/null 2>&1; then \
+	    pandoc PAPER.md -o PAPER.pdf --pdf-engine=xelatex \
+	        -V geometry:margin=1in -V fontsize=11pt; \
+	else \
+	    echo "pandoc not installed; PAPER.md is the source of truth"; \
+	fi
 
 ## install: link the skill and the CLI into every detected agent harness
 install:

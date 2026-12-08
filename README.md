@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 34 contract tests; no GPU, no network, no dependencies
+make test      # 44 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -102,7 +102,7 @@ feedrate test         # the contract suite
 | `src/tool_pricing.py` | a tool-call workload priced as generation, decision and transport |
 | `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 34 assertions, each recomputed from `data/raw/` |
+| `tests/test_contract.py` | 44 assertions, each recomputed from `data/raw/` |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
 | `measurement/` | the benchmark driver and the bandwidth probe, to re-measure |
 | `docs/MEASUREMENT.md` | exact invocations, GPU state, and the failure modes |
@@ -121,7 +121,7 @@ At the model's real 26 MB chunk size it is 1130 GB/s. The real decode step is
 half is the larger recoverable piece.
 
 **3. Two regimes, not one.** A second binary (`llama-batched-bench`) reproduces
-the fixed cost to 0.2 % and shows the row price tripling when rows come from
+the fixed cost, 4.0 % apart, and shows the row price tripling when rows come from
 different sequences. The single-sequence law overstates multi-tenant throughput
 by 22.9 %, 55.1 % and 85.9 % at 8, 16 and 32 rows. An earlier 167 t/s prediction
 is withdrawn; the corrected figure is 91.1 t/s against 105.5 t/s measured.
@@ -152,11 +152,36 @@ python3 src/reproduce.py --check    # PASS/FAIL per quoted number
 `data/SHA256SUMS` pins the raw bytes. If a measurement is edited, the checksum
 test fails before the fit can move.
 
+## Use it as a library
+
+The CLI is a wrapper. The modules are plain Python with no third-party imports,
+so a planner or a harness can price a step directly:
+
+```python
+import sys
+sys.path.insert(0, "<clone>/src")
+
+import cost_law, tool_pricing
+
+rows = cost_law.load_benchmark_rows("<clone>/data/raw/lane-sweep7b")
+law, fit, held = cost_law.fit_cost_law(rows)
+law.step_ms(9)        # 32.15  predicted ms for a nine-row pass
+law.marginal_ms(9)    #  0.854 ms for the ninth row
+law.phase_boundary_rows()   # 31.93
+
+tool_pricing.price_workload(calls=8)["totals"]
+# {'batched_ms': 658.65, 'serial_ms': 2856.07, 'gain': 4.34, ...}
+```
+
+`law.step_ms(rows)` answers "how long is this pass". `law.marginal_ms(rows)`
+answers "what does one more row cost". `law.phase_boundary_rows()` is where the
+second term overtakes the first. Those three calls are the whole model.
+
 ## Hardware and data
 
 One workstation: AMD Ryzen 9 9950X, one NVIDIA CMP 170HX (GA100, 74 SMs,
 40 MiB L2, 40 GiB HBM2e, 1.56 TB/s specification), one 27.3 B-parameter
-Qwen-family checkpoint at 4.85 bits per parameter. Serving build llama.cpp
+Qwen-family checkpoint at 4.98 bits per parameter across the file. Serving build llama.cpp
 b12818. Details in [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
 The measurement was taken with the serving lane stopped; `docs/MEASUREMENT.md`

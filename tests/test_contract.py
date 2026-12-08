@@ -80,6 +80,19 @@ class CostLawContract(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("held-out", completed.stdout)
 
+    def test_bits_per_parameter_is_derived_not_asserted(self):
+        # The paper once printed 4.85 bpw beside the byte count and parameter
+        # count that give 4.976.  A file-level ratio is 8 * bytes / params.
+        first = self.measurements[0]
+        raw = {}
+        path = os.path.join(DATA_DIRECTORY, "raw", "lane-sweep7b", "verify.jsonl")
+        with open(path, encoding="utf-8") as handle:
+            raw = json.loads(handle.readline())
+        bits_per_parameter = 8.0 * raw["model_size"] / raw["model_n_params"]
+        self.assertAlmostEqual(bits_per_parameter, 4.976, delta=0.005)
+        self.assertAlmostEqual(cost_law.WEIGHT_BYTES, raw["model_size"], delta=0)
+        self.assertGreater(first.rows, 0)
+
 
 class AdmissionContract(unittest.TestCase):
     """PAPER.md section 5: the controller and the boundary."""
@@ -152,7 +165,12 @@ class MultiTenantContract(unittest.TestCase):
     def test_fixed_cost_matches_the_other_binary(self):
         self.assertAlmostEqual(self.law.fixed_cost_ms, 25.51, delta=0.05)
         single = multi_tenant_fit.SINGLE_SEQUENCE_LAW.fixed_cost_ms
-        self.assertLess(abs(self.law.fixed_cost_ms - single) / single, 0.05)
+        gap = abs(self.law.fixed_cost_ms - single) / single
+        # The two binaries agree on the fixed pass within 4.0 %, not 0.2 %:
+        # the abstract printed 0.2 % for two months while `feedrate multi`
+        # printed 4.0 % three hundred lines later.
+        self.assertAlmostEqual(gap * 100.0, 4.0, delta=0.3)
+        self.assertGreater(gap, 0.02)
 
     def test_boundary_falls_to_21_9(self):
         self.assertAlmostEqual(self.law.phase_boundary_rows(), 21.90,
@@ -299,6 +317,128 @@ class PrefixReuseContract(unittest.TestCase):
         self.assertEqual(cold["prompt_n"], 3970)
         self.assertEqual(warm["prompt_n"], 4)
         self.assertGreater(cold["wall_s"] / warm["wall_s"], 12.0)
+
+
+class SkillConstantsContract(unittest.TestCase):
+    """The skill's constants table, recomputed from the bundled artifacts.
+
+    The skill is the file an agent reads, and it is a copy of numbers that live
+    in `tables/`.  Copying is where a number drifts: the first published skill
+    said the decision term was 1.6e-7 % of a tool call when the artifact says
+    1.6e-9 %, a hundredfold error in the one file the model reads.  Parsing the
+    table and recomputing every cell is the only version of this that cannot
+    go stale.
+    """
+
+    SKILL_PATH = os.path.join(PROJECT_ROOT, "skill", "feedrate", "SKILL.md")
+
+    @classmethod
+    def setUpClass(cls):
+        def load(*parts):
+            with open(os.path.join(PROJECT_ROOT, *parts), encoding="utf-8") as handle:
+                return json.load(handle)
+
+        cls.law = load("tables", "law.json")
+        cls.hetero = load("tables", "hetero.json")
+        cls.kerv = load("tables", "kerv.json")
+        cls.pricing = load("tables", "tool_pricing.json")
+        cls.transport = load("data", "raw", "dispatch", "transport.json")
+        cls.cells = cls.read_table()
+
+    @classmethod
+    def read_table(cls):
+        with open(cls.SKILL_PATH, encoding="utf-8") as handle:
+            text = handle.read()
+        cells = {}
+        for line in text.splitlines():
+            if not line.startswith("| "):
+                continue
+            parts = [part.strip() for part in line.strip().strip("|").split("|")]
+            if len(parts) != 3:
+                continue
+            quantity, value = parts[0], parts[1]
+            quantity = quantity.replace("`", "")
+            if value.startswith("---"):
+                continue
+            cells[quantity] = value
+        return cells
+
+    def expected(self, quantity):
+        return self.cells.get(quantity)
+
+    def assert_cell(self, quantity, expected):
+        got = self.expected(quantity)
+        self.assertIsNotNone(got, "skill lost the row %r" % quantity)
+        self.assertEqual(got, expected, "skill row %r drifted" % quantity)
+
+    def test_fixed_pass_is_the_weight_read(self):
+        law = self.law["law"]
+        self.assert_cell("fixed pass W", "%.4f ms" % law["fixed_cost_ms"])
+        # tables/kerv.json carries the same fixed cost rounded to four places;
+        # assert the agreement at the precision it is stored with.
+        self.assertAlmostEqual(law["fixed_cost_ms"],
+                               self.kerv["lane_fixed_cost_ms"], places=3)
+
+    def test_linear_and_quadratic_terms(self):
+        law = self.law["law"]
+        self.assert_cell("row price a",
+                         "%.6f ms/row" % law["linear_coefficient_ms_per_row"])
+        self.assert_cell("attention b",
+                         "%.7f ms/row²" % law["quadratic_coefficient_ms_per_row_squared"])
+
+    def test_boundary_and_marginal_row(self):
+        law = self.law["law"]
+        self.assert_cell("boundary M*",
+                         "%.2f rows" % law["phase_boundary_rows"])
+        self.assert_cell("marginal row at 9",
+                         "%.3f ms" % self.law["marginal_ms_per_row"]["9"])
+
+    def test_multi_tenant_constants(self):
+        law = self.hetero["law"]
+        self.assert_cell("multi-tenant W", "%.4f ms" % law["fixed_cost_ms"])
+        self.assert_cell("multi-tenant a", "%.5f ms/row" % law["linear_coefficient_ms_per_row"])
+        self.assert_cell("multi-tenant M*", "%.2f rows" % law["phase_boundary_rows"])
+
+    def test_bandwidth_rows(self):
+        self.assert_cell("read ceiling",
+                         "%d GB/s" % self.kerv["read_ceiling_gigabytes_per_second"])
+        self.assert_cell("lane feed",
+                         "%d GB/s" % round(self.law["law"]["achieved_bandwidth_bytes_per_second"] / 1e9))
+
+    def test_kerv_rows(self):
+        top = self.kerv["sustained_rates"][0]
+        self.assert_cell("kerv decide_z",
+                         "%.1fe9 rows/s = %.1f GB/s" % (
+                             top["rows_per_second"] / 1e9, top["gigabytes_per_second"]))
+        self.assert_cell("kerv launch overhead",
+                         "%.1f µs" % self.kerv["launch_overhead"]["overhead_microseconds"])
+        self.assert_cell("8e12 decisions/s",
+                         "%.1f cards" % self.kerv["cards"]["as z-space rows, L2 resident"])
+
+    def test_tool_call_rows(self):
+        totals = self.pricing["totals"]
+        share = "%.1e" % totals["decision_share_pct"]
+        share = share.replace("e-0", "e-").replace("e+0", "e+")
+        self.assert_cell("eight tool calls, batched", "%.1f ms" % totals["batched_ms"])
+        self.assert_cell("generation share", "%.1f %%" % totals["generation_share_pct"])
+        self.assert_cell("decision share", share + " %")
+        self.assert_cell("interpreter spawn",
+                         "%.3f ms/spawn" % self.pricing["transport"]["per_call_ms"])
+        self.assert_cell("in-process dispatch",
+                         "%.1f ns/call" % self.transport["in_process"]["median_ns"])
+
+    def test_decision_share_is_not_a_hundredfold_off(self):
+        # The published error this test class exists for.
+        self.assertLess(self.pricing["totals"]["decision_share_pct"], 1e-6)
+        self.assertNotIn("1.6e-7 %", self.expected("decision share"))
+
+    def test_no_document_claims_the_binaries_agree_to_0_2_percent(self):
+        # PAPER.md's abstract said 0.2 % while section 6 and the CLI said 4.0 %.
+        for name in ("PAPER.md", "README.md"):
+            with open(os.path.join(PROJECT_ROOT, name), encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertNotIn("fixed term to 0.2", text, name)
+            self.assertNotIn("fixed cost to 0.2", text, name)
 
 
 class RepositoryHygiene(unittest.TestCase):
