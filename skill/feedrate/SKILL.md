@@ -15,7 +15,7 @@ description: >
 license: MIT
 ---
 
-# Pass pricing
+# Feedrate
 
 One forward pass of a bandwidth-bound decoder costs a **fixed read of the
 model's immutable weights** plus a linear and a quadratic term in the rows that
@@ -42,6 +42,9 @@ Fitted on `llama-bench` verify passes (rows 1, 9, 17, 33 at depth 0), with rows
   to 21.9 rows.
 * Someone compares a language decoder's bandwidth to a decision kernel's. The
   decoder pays dequantisation, matvec and KV; the decision kernel does not.
+* Someone reports a multiplier for "faster tool calls". Price the three terms
+  separately: the model writing the call dominates, the decision is 10^4 below
+  it, and only the transport is a harness property.
 
 ## Measured constants
 
@@ -60,6 +63,11 @@ Fitted on `llama-bench` verify passes (rows 1, 9, 17, 33 at depth 0), with rows
 | kerv `decide_z` | 764.9e9 rows/s = 956.1 GB/s | a kernel with no shared weights |
 | kerv launch overhead | 11.8 µs | why one timed call understates by 54 % |
 | 8e12 decisions/s | 10.5 cards | arithmetic at 1.25 B/decision |
+| eight tool calls, batched | 658.7 ms | 559.1 ms of it is the model writing them |
+| generation share | 84.9 % | with a per-call subprocess hook; 100 % in-process |
+| decision share | 1.6e-7 % | one row per call at 764.9e9 rows/s |
+| in-process dispatch | 30.7 ns/call | measured on this workstation |
+| interpreter spawn | 12.438 ms/spawn | the floor for any per-call subprocess hook |
 
 Depth is not the dominant term: at 8192 tokens of KV the 9-row pass is 33.71 ms
 against 31.91 ms at depth 0, +5.6 %.
@@ -73,8 +81,10 @@ feedrate law                    # refit from data/raw/lane-sweep7b
 feedrate multi                  # the multi-tenant regime and its errors
 feedrate admission --regime multi
 feedrate kerv                   # zero-weight limit, cards, pass bridge
+feedrate tools                  # a tool-call workload priced in three terms
+feedrate transport              # time dispatch against a spawn
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 27 contract assertions
+feedrate test                   # 34 contract assertions
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```
@@ -93,6 +103,8 @@ invocations.
 4. For foreign rows use the multi-tenant coefficients, not the single ones.
 5. For a claim about decisions/s, convert to feed (`× bytes/decision`) and then
    to cards against a measured rate. Never accept an unmeasured multiplier.
+6. For a tool-call claim, split generation, decision and transport, and say
+   which one moved. If the answer is the transport, the model time is untouched.
 
 ## Failure modes this artifact exists to prevent
 
@@ -107,9 +119,12 @@ invocations.
   against 4 rows. It is excluded in code and printed as excluded, not deleted.
 * **A number with no artifact.** Every quoted value maps to a file under
   `data/raw/` and a script under `src/`; `feedrate check` fails if one moves.
+* **A multiplier that contradicts its own row.** One note printed ~50 ms before
+  and 5.3 µs after a hook change and called it ~83,000×, which is 9,434×. The
+  83,019× is 440 ms over 5.3 µs. Retracted here; `src/tool_pricing.py` prices it.
 
 ## Cite
 
-`mintoriakamoto, "Pass Pricing: a measured cost law for bandwidth-bound
+`mintoriakamoto, "Feedrate: a measured cost law for bandwidth-bound
 inference", 2026, github.com/mintoriakamoto/feedrate`. BibTeX in the
 repository's `CITATION.cff`.

@@ -1,4 +1,4 @@
-# Pass Pricing: a measured cost law for bandwidth-bound inference, its admission controller, and its zero-weight limit
+# Feedrate: a measured cost law for bandwidth-bound inference, its admission controller, and its zero-weight limit
 
 **mintoriakamoto** · 8 December 2026 · preprint · code and data: this repository
 
@@ -99,7 +99,7 @@ the whole table set and `tests/test_contract.py` fails if a quoted number moves.
 Two practices matter for reading the results. First, every timing is paired with
 the GPU state: residency in MiB, SM clock, memory clock, board power. A number
 without the state is not a measurement. Second, a single timed launch is not a
-rate; §8 shows a one-call measurement understating the same kernel by 54 %.
+rate; §9 shows a one-call measurement understating the same kernel by 54 %.
 
 ---
 
@@ -398,7 +398,61 @@ measured content of "the fixed term is 43 % compute".
 
 ---
 
-## 9. What this does not say
+## 9. What a tool call costs
+
+An agent that calls tools is paying three different machines, and a single
+multiplier for "faster tool calls" is a claim that has not named which one it
+moved.
+
+| term | what it is | where it is measured |
+|---|---|---|
+| generation | the model writes the call: a fixed weight read per pass plus marginal rows | §3 and §5 |
+| decision | whether the call is allowed: one feature row through a kernel with no shared weights | §8 |
+| transport | how the hook crosses from the harness to the decision | this section |
+
+The generation term is the pass law with the acceptance curve applied to call
+output. The decision term is eight rows at 764.9 × 10⁹ rows/s. The transport
+term is a per-call crossing, measured here by timing two mechanisms on the
+machine that serves the lane.
+
+Eight independent tool calls, thirty tokens each, eight draft rows per call,
+single-sequence regime:
+
+| term | batched | serial | share of batched |
+|---|---:|---:|---:|
+| generation | **559.147 ms** | 2756.560 ms | 84.89 % |
+| decision | 1.05 × 10⁻⁸ ms | 1.05 × 10⁻⁸ ms | 1.6 × 10⁻⁹ % |
+| transport, subprocess | 99.505 ms | 99.505 ms | 15.11 % |
+| total | **658.652 ms** | 2856.065 ms | — |
+
+Batching the generation term is 4.93×. Including the crossings it is 4.34×,
+because eight subprocess hooks cost the same whether the calls are batched or
+not. Move the transport in-process and the same workload is 559.147 ms: a
+30.7 ns dictionary dispatch against a 12.438 ms interpreter spawn, so the
+transport term falls to 245.6 ns and generation becomes 100.00 % of the cost.
+The generation term does not move at all, because it is model time.
+
+That is the whole finding, and it is the opposite of the one a hook benchmark
+usually reports. The decision is ten thousand times cheaper than the model work
+it gates, so paying attention to it is free; the model work is seconds, and no
+hook touches it. The historic note in this tree said as much in its own list of
+open gaps — "model round-trip (~seconds) = dominant tool-call latency; kerv
+cannot touch it" — while the headline above that list read ~83,000×.
+
+**That headline does not survive its own table.** The row gives ~50 ms before
+and 5.3 µs after, which is 9,434×. The 83,019× figure is 440 ms divided by
+5.3 µs, so the multiplier implies a baseline 8.8× larger than the baseline
+printed beside it. A multiplier that disagrees with the two numbers it is
+derived from is not a measurement of anything. Replaced by the benchmark above,
+the honest statement is a ratio between two measured crossings, with the
+workload's generation time sitting outside it.
+
+Price a tool call, then, by pricing a pass: calls per pass, passes per call,
+step time at the resulting row count. Everything else is rounding.
+
+---
+
+## 10. What this does not say
 
 **One card, one model.** Every number is one CMP 170HX and one 27.3 B
 checkpoint at 4.85 bits per parameter. The law's form should transfer; the
@@ -426,7 +480,7 @@ build's dequant and matvec, not a claim that a fused kernel would collect it.
 
 ---
 
-## 10. Reproduce it
+## 11. Reproduce it
 
 No GPU is needed to check the paper. The raw measurements are in `data/raw/` and
 every derived number is recomputed from them.
@@ -434,7 +488,7 @@ every derived number is recomputed from them.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test          # 27 contract tests, no network, no GPU
+make test          # 34 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved
 cat tables/PAPER-NUMBERS.md
@@ -455,7 +509,7 @@ during the work:
 
 ---
 
-## 11. Artifacts
+## 12. Artifacts
 
 | artifact | path | what it is |
 |---|---|---|
@@ -463,8 +517,10 @@ during the work:
 | admission controller | `src/admission.py` | boundary, policy, 13 self-tests |
 | multi-tenant fit | `src/multi_tenant_fit.py` | the second regime and its errors |
 | zero-weight limit | `src/weightless_limit.py` | kerv pricing and the pass bridge |
+| tool-call pricing | `src/tool_pricing.py` | generation, decision and transport for a tool workload |
+| transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 27 assertions tied to raw files |
+| contract tests | `tests/test_contract.py` | 34 assertions tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |
 

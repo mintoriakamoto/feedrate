@@ -1,0 +1,50 @@
+{
+ "python": "3.14.8",
+ "platform": "linux",
+ "host_note": "one CMP 170HX workstation, lane of record resident",
+ "in_process": {
+  "mechanism": "in_process_dispatch",
+  "what": "loaded function reached through a dict, per call",
+  "trials": 11,
+  "calls_per_trial": 2000,
+  "median_ns": 30.657,
+  "best_ns": 30.4965,
+  "all_ns": [
+   32.4605,
+   30.8025,
+   31.208,
+   30.657,
+   30.517,
+   30.602,
+   30.597,
+   32.3255,
+   30.7825,
+   30.4965,
+   30.4965
+  ]
+ },
+ "subprocess": {
+  "mechanism": "subprocess_spawn",
+  "what": "interpreter start and exit with -c pass, per spawn",
+  "trials": 11,
+  "spawns_per_trial": 5,
+  "median_ms": 12.4381848,
+  "best_ms": 12.046203,
+  "all_ms": [
+   12.5342318,
+   12.5595548,
+   12.2706288,
+   12.271867,
+   12.083704800000001,
+   12.5131044,
+   12.658914,
+   12.1206274,
+   12.046203,
+   12.4381848,
+   12.4440618
+  ]
+ },
+ "ratio_subprocess_over_in_process": 405720.87288384384,
+ "method": "medians of 11 trials; in-process 2000 calls per trial, subprocess 5 spawns per trial",
+ "caveat": "a spawn is a floor for a per-call subprocess hook, not the hook itself: a real hook also loads, parses and replies. The ratio is the transport difference, and it says nothing about the cost of the decision the hook carries."
+}

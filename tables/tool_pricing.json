@@ -1,0 +1,40 @@
+{
+ "workload": {
+  "calls": 8,
+  "tokens_per_call": 30,
+  "rows_per_call": 8,
+  "regime": "single",
+  "transport": "subprocess"
+ },
+ "generation": {
+  "batched_ms": 559.147,
+  "serial_ms": 2756.56,
+  "tokens_per_pass": 2.74,
+  "passes_per_call": 11,
+  "admitted_per_pass": 3,
+  "batched_gain_over_serial": 4.93
+ },
+ "decision": {
+  "rows": 8,
+  "ms": 1.0458636300753053e-08,
+  "rows_per_second": 764918080134.7854,
+  "gigabytes_per_second": 956.1476001684817,
+  "source": "data/raw/kerv/sustained.json"
+ },
+ "transport": {
+  "mechanism": "subprocess",
+  "per_call_ms": 12.4381848,
+  "total_ms": 99.5054784,
+  "what": "interpreter start and exit with -c pass, per spawn",
+  "ratio": 405720.87288384384,
+  "source": "data/raw/dispatch/transport.json"
+ },
+ "totals": {
+  "batched_ms": 658.6524784104587,
+  "serial_ms": 2856.0654784104586,
+  "gain": 4.3362252052904555,
+  "generation_share_pct": 84.89256752656613,
+  "decision_share_pct": 1.587883845209711e-09,
+  "transport_share_pct": 15.107432471845984
+ }
+}

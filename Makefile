@@ -9,7 +9,7 @@ PYTHON ?= python3
 
 all: test check
 
-## test: the 27 contract assertions, recomputed from data/raw
+## test: the 34 contract assertions, recomputed from data/raw
 test:
 	$(PYTHON) -m unittest discover -s tests -v
 

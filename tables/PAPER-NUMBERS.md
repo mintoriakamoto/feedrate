@@ -23,3 +23,10 @@ the value and the raw file it reads, so a moved number is traceable.
 | 10.458636 | cards | cards needed for 8e12 decisions/s | `src/weightless_limit.py` | `8e12 divided by the measured rate` |
 | 2.0329687e+10 | decisions | kerv decisions per lane fixed cost | `src/weightless_limit.py` | `measured rate times 26.5776 ms` |
 | 393.5132 | pass/s | 8e12 decisions/s in weight passes | `src/weightless_limit.py` | `8e12 divided by decisions per fixed cost` |
+| 658.65248 | ms | eight tool calls, batched | `src/tool_pricing.py` | `the pass law plus the acceptance curve` |
+| 2856.0655 | ms | eight tool calls, one per pass | `src/tool_pricing.py` | `the pass law plus the acceptance curve` |
+| 4.93 | x | batching the generation term alone | `src/tool_pricing.py` | `the pass law plus the acceptance curve` |
+| 4.3362252 | x | batching with crossings included | `src/tool_pricing.py` | `generation plus decision plus transport` |
+| 84.892568 | % | model time as a share of the batched cost | `src/tool_pricing.py` | `the pass law plus the acceptance curve` |
+| 7.6491808e+11 | rows/s | decision kernel, one row per call | `src/tool_pricing.py` | `data/raw/kerv/sustained.json` |
+| 12.438185 | ms | subprocess spawn, per hook | `src/bench_transport.py` | `data/raw/dispatch/transport.json` |

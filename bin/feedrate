@@ -10,6 +10,8 @@ to the checkout, so `git pull` updates the numbers every harness sees.
     feedrate multi        fit the multi-tenant regime
     feedrate admission    the controller and its scenarios (--regime multi)
     feedrate kerv         the zero-weight limit and the pass bridge
+    feedrate tools        price a tool-call workload and its three terms
+    feedrate transport    time in-process dispatch against a spawn
     feedrate check        every quoted number, with tolerances
     feedrate tables       regenerate tables/ from data/raw
     feedrate test         the contract suite
@@ -33,6 +35,8 @@ COMMANDS = {
     "multi": ("multi_tenant_fit.py", []),
     "admission": ("admission.py", []),
     "kerv": ("weightless_limit.py", []),
+    "tools": ("tool_pricing.py", []),
+    "transport": ("bench_transport.py", []),
     "check": ("reproduce.py", ["--check"]),
     "tables": ("reproduce.py", []),
     "test": ("reproduce.py", ["--check"]),

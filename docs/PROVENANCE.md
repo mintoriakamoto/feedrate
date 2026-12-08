@@ -26,6 +26,7 @@ publication.
 | `kerv/` | kerv's own Triton kernels, unmodified, medians of 11 trials × 20 launches | `measured.json` is the one-call-at-a-time ladder, kept to price launch overhead |
 | `prefix/` | HTTP probe against the serving lane, 3970-token prompt | only counts and timings; no prompt text or completion is stored |
 | `cache/` | serving lane, per-depth draft acceptance | used by the admission controller |
+| `dispatch/` | `src/bench_transport.py` on the serving workstation, medians of 11 trials (2000 calls, 5 spawns per trial) | the two hook crossings. Hardware-dependent by construction: re-run it on another machine and the ratio moves. |
 
 ## What was changed, and what was not
 

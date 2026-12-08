@@ -25,6 +25,7 @@ sys.path.insert(0, SOURCE_DIRECTORY)
 import admission  # noqa: E402
 import cost_law  # noqa: E402
 import multi_tenant_fit  # noqa: E402
+import tool_pricing  # noqa: E402
 import weightless_limit  # noqa: E402
 
 
@@ -229,6 +230,57 @@ class WeightlessContract(unittest.TestCase):
             delta=1.0)
 
 
+class ToolPricingContract(unittest.TestCase):
+    """PAPER.md section 9: generation, decision and transport."""
+
+    def setUp(self):
+        self.batched = tool_pricing.price_workload()
+        self.in_process = tool_pricing.price_workload(
+            transport=tool_pricing.TRANSPORT_IN_PROCESS)
+
+    def test_generation_is_the_whole_workload(self):
+        self.assertGreater(self.batched["totals"]["generation_share_pct"], 80.0)
+        self.assertGreater(
+            self.in_process["totals"]["generation_share_pct"], 99.9)
+
+    def test_decision_is_ten_thousand_times_cheaper(self):
+        # one row per call at 764.9e9 rows/s
+        self.assertLess(self.batched["totals"]["decision_share_pct"], 0.01)
+        self.assertLess(self.batched["decision"]["ms"], 1e-6)
+
+    def test_crossings_cost_the_batching_gain(self):
+        alone = self.batched["generation"]["batched_gain_over_serial"]
+        with_hooks = self.batched["totals"]["gain"]
+        self.assertGreater(alone, with_hooks)
+        self.assertGreater(with_hooks, 4.0)
+
+    def test_in_process_transport_does_not_touch_generation(self):
+        self.assertAlmostEqual(
+            self.in_process["generation"]["batched_ms"],
+            self.batched["generation"]["batched_ms"], places=9)
+        self.assertLess(self.in_process["transport"]["total_ms"],
+                        self.batched["transport"]["total_ms"])
+
+    def test_historic_hook_multiplier_is_retracted(self):
+        # the note printed ~50 ms before, 5.3 us after, and ~83,000x
+        self.assertAlmostEqual(50.0 / 0.0053, 9433.96, places=1)
+        # 83,018.9 is 440 ms over the same 5.3 us
+        self.assertAlmostEqual(440.0 / 0.0053, 83018.87, places=1)
+        self.assertAlmostEqual(440.0 / 50.0, 8.8, places=2)
+
+    def test_transport_artifact_agrees_with_itself(self):
+        with open(tool_pricing.TRANSPORT_PATH, encoding="utf-8") as handle:
+            measured = json.load(handle)
+        ratio = (measured["subprocess"]["median_ms"] * 1e6
+                 / measured["in_process"]["median_ns"])
+        self.assertAlmostEqual(ratio, measured["ratio_subprocess_over_in_process"],
+                               delta=1.0)
+
+    def test_self_test_passes(self):
+        completed = run_module("tool_pricing.py", "--self-test")
+        self.assertEqual(completed.returncode, 0, completed.stdout)
+
+
 class PrefixReuseContract(unittest.TestCase):
     """PAPER.md section 7: an agent turn pays only its delta."""
 
@@ -270,9 +322,13 @@ class RepositoryHygiene(unittest.TestCase):
                     yield os.path.join(directory, name)
 
     def test_no_network_or_process_imports_in_the_library(self):
+        # reproduce.py runs the other modules as children, and bench_transport.py
+        # times a child process deliberately.  Both are harness code, not
+        # library code, and both are named in the paper's artifact table.
+        harness_scripts = {"reproduce.py", "bench_transport.py"}
         for path in self.source_files():
-            if os.path.basename(path) == "reproduce.py":
-                continue  # the orchestrator runs the other modules as children
+            if os.path.basename(path) in harness_scripts:
+                continue
             with open(path, encoding="utf-8") as handle:
                 text = handle.read()
             match = self.FORBIDDEN_IMPORTS.search(text)

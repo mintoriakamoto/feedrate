@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this cost law, its code or its measurements, cite this artifact."
-title: "Pass Pricing: a measured cost law for bandwidth-bound inference, its admission controller, and its zero-weight limit"
+title: "Feedrate: a measured cost law for bandwidth-bound inference, its admission controller, and its zero-weight limit"
 abstract: >-
   Inference is usually priced per token or per FLOP. Measured on a single
   40 GiB accelerator, the cost of one forward pass is a fixed read of the

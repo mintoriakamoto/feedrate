@@ -46,7 +46,8 @@ def load_table(filename: str) -> dict:
         return json.load(f)
 
 
-def build_number_rows(law: dict, multi: dict, weightless: dict) -> List[Tuple]:
+def build_number_rows(law: dict, multi: dict, weightless: dict,
+                      pricing: dict) -> List[Tuple]:
     """(value, unit, description, script, raw source) for every quoted number."""
     return [
         (law["fixed_cost_ms"], "ms", "fixed pass, single regime",
@@ -99,6 +100,27 @@ def build_number_rows(law: dict, multi: dict, weightless: dict) -> List[Tuple]:
         (weightless["pass_equivalents_per_second"], "pass/s",
          "8e12 decisions/s in weight passes", "src/weightless_limit.py",
          "8e12 divided by decisions per fixed cost"),
+        (pricing["totals"]["batched_ms"], "ms",
+         "eight tool calls, batched", "src/tool_pricing.py",
+         "the pass law plus the acceptance curve"),
+        (pricing["totals"]["serial_ms"], "ms",
+         "eight tool calls, one per pass", "src/tool_pricing.py",
+         "the pass law plus the acceptance curve"),
+        (pricing["generation"]["batched_gain_over_serial"], "x",
+         "batching the generation term alone", "src/tool_pricing.py",
+         "the pass law plus the acceptance curve"),
+        (pricing["totals"]["gain"], "x",
+         "batching with crossings included", "src/tool_pricing.py",
+         "generation plus decision plus transport"),
+        (pricing["totals"]["generation_share_pct"], "%",
+         "model time as a share of the batched cost", "src/tool_pricing.py",
+         "the pass law plus the acceptance curve"),
+        (pricing["decision"]["rows_per_second"], "rows/s",
+         "decision kernel, one row per call", "src/tool_pricing.py",
+         "data/raw/kerv/sustained.json"),
+        (pricing["transport"]["per_call_ms"], "ms",
+         "subprocess spawn, per hook", "src/bench_transport.py",
+         "data/raw/dispatch/transport.json"),
     ]
 
 
@@ -132,7 +154,8 @@ def write_number_table(rows: List[Tuple]) -> str:
     return path
 
 
-def check_contract(law: dict, multi: dict, weightless: dict) -> int:
+def check_contract(law: dict, multi: dict, weightless: dict,
+                   pricing: dict) -> int:
     """The values the paper's claims rest on, with tolerances."""
     checks = [
         ("fixed cost, single, 26.58 ms",
@@ -159,6 +182,17 @@ def check_contract(law: dict, multi: dict, weightless: dict) -> int:
          < 0.05),
         ("8e12 decisions/s is 393.5 pass-equivalents",
          abs(weightless["pass_equivalents_per_second"] - 393.5) < 2.0),
+        ("eight batched tool calls, 658.6 ms",
+         abs(pricing["totals"]["batched_ms"] - 658.65) < 6.0),
+        ("eight serial tool calls, 2856 ms",
+         abs(pricing["totals"]["serial_ms"] - 2856.1) < 30.0),
+        ("generation is 84.9% of the batched cost",
+         abs(pricing["totals"]["generation_share_pct"] - 84.89) < 1.0),
+        ("batching the generation term alone is 4.93x",
+         abs(pricing["generation"]["batched_gain_over_serial"] - 4.93)
+         < 0.05),
+        ("one subprocess hook costs 12.44 ms on this machine",
+         abs(pricing["transport"]["per_call_ms"] - 12.438) < 0.5),
     ]
     failed = [name for name, passed in checks if not passed]
     for name, passed in checks:
@@ -186,12 +220,15 @@ def main() -> int:
               "--json", os.path.join(TABLE_DIRECTORY, "admission_single.json")))
     print(run("admission.py", "--regime", "multi",
               "--json", os.path.join(TABLE_DIRECTORY, "admission_multi.json")))
+    print(run("tool_pricing.py", "--json",
+              os.path.join(TABLE_DIRECTORY, "tool_pricing.json")))
 
     law = load_table("law.json")["law"]
     multi = load_table("hetero.json")["law"]
     weightless = load_table("kerv.json")
+    pricing = load_table("tool_pricing.json")
 
-    rows = build_number_rows(law, multi, weightless)
+    rows = build_number_rows(law, multi, weightless, pricing)
     path = write_number_table(rows)
     for value, unit, description, script, _raw in rows:
         print("%14s %-9s %s  (%s)" % (format_value(value), unit, description,
@@ -199,7 +236,7 @@ def main() -> int:
     print("\nwrote " + path)
 
     if arguments.check:
-        return check_contract(law, multi, weightless)
+        return check_contract(law, multi, weightless, pricing)
     return 0
 
 

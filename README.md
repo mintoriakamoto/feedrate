@@ -1,4 +1,4 @@
-# Pass Pricing
+# Feedrate
 
 **A measured cost law for bandwidth-bound inference, the admission controller it
 implies, and its zero-weight limit.**
@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 27 contract tests; no GPU, no network, no dependencies
+make test      # 34 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -84,6 +84,8 @@ feedrate where        # the checkout this resolves to
 feedrate law          # refit the cost law from data/raw
 feedrate admission    # the controller and its scenarios
 feedrate kerv         # the zero-weight limit and the pass bridge
+feedrate tools        # price a tool-call workload: generation, decision, transport
+feedrate transport    # time in-process dispatch against a subprocess spawn
 feedrate check        # every quoted number, with tolerances
 feedrate test         # the contract suite
 ```
@@ -97,14 +99,16 @@ feedrate test         # the contract suite
 | `src/multi_tenant_fit.py` | the same law when the rows belong to different requests |
 | `src/admission.py` | the boundary, the greedy controller, 13 self-tests |
 | `src/weightless_limit.py` | a kernel with no shared weights, and the bridge back |
+| `src/tool_pricing.py` | a tool-call workload priced as generation, decision and transport |
+| `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 27 assertions, each recomputed from `data/raw/` |
+| `tests/test_contract.py` | 34 assertions, each recomputed from `data/raw/` |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
 | `measurement/` | the benchmark driver and the bandwidth probe, to re-measure |
 | `docs/MEASUREMENT.md` | exact invocations, GPU state, and the failure modes |
 | `docs/PROVENANCE.md` | where each artifact came from, and what was redacted |
 
-## The four results
+## The five results
 
 **1. The law, validated out of sample.** Rows 1, 9, 17, 33 are fitted; rows 2
 and 4 are predicted at −4.7 % and +13.5 %. Depth barely matters: at 8192 tokens
@@ -127,6 +131,13 @@ is withdrawn; the corrected figure is 91.1 t/s against 105.5 t/s measured.
 reach 956 GB/s, 65 % of the read ceiling. One language pass equals 2.033 × 10¹⁰
 such decisions, and 8 × 10¹² decisions/s is 10.5 cards — arithmetic, not a
 demonstration.
+
+**5. What a tool call costs.** Eight independent calls priced as generation,
+decision and transport: 658.7 ms batched against 2856.1 ms serial, of which the
+model writing the calls is 84.9 %, the decision is 1.6 × 10⁻⁹ %, and the hook
+crossings are 15.1 %. Move the hook in-process and generation becomes 100.00 % —
+the decision is ten thousand times cheaper than the work it gates, and a
+historic ~83,000× hook headline reduces to 9,434× on its own two numbers.
 
 ## Verify, do not trust
 
@@ -156,7 +167,7 @@ timing.
 
 One card, one model, one prompt distribution, rows 1–33. The law's form should
 transfer; the coefficients will not. A model that fits in L2 has no pass to
-price. Read §9 of the paper before quoting a number from it.
+price. Read §10 of the paper before quoting a number from it.
 
 ## Privacy and security
 
@@ -170,7 +181,7 @@ report a problem.
 
 ```bibtex
 @misc{mintoriakamoto2026feedrate,
-  title  = {Pass Pricing: a measured cost law for bandwidth-bound inference},
+  title  = {Feedrate: a measured cost law for bandwidth-bound inference},
   author = {mintoriakamoto},
   year   = {2026},
   note   = {Preprint and artifact, https://github.com/mintoriakamoto/feedrate}
