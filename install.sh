@@ -141,6 +141,7 @@ echo "checkout: $REPO"
 echo "harness roots: ${#roots[@]}"
 echo
 printf '%-46s %-10s %s\n' "HARNESS ROOT" "STATE" "ACTION"
+refused=0
 for root in "${roots[@]}"; do
   target="$root/feedrate"
   state=$(link_state "$target" "$SKILL_SOURCE")
@@ -156,6 +157,7 @@ for root in "${roots[@]}"; do
         act "replace $target" bash -c 'rm -rf "$1" && ln -s "$2" "$1"' _ "$target" "$SKILL_SOURCE"
       else
         printf '%-46s %-10s %s\n' "$root" "$state" "REFUSED (a real directory is there; --force to replace)"
+        refused=$((refused+1))
       fi ;;
   esac
 done
@@ -168,7 +170,7 @@ if [ "$WITH_PATH" -eq 1 ]; then
   case "$state" in
     absent)  act "ln -s $BIN_SOURCE $BIN_LINK" bash -c 'mkdir -p "$(dirname "$1")" && ln -s "$2" "$1"' _ "$BIN_LINK" "$BIN_SOURCE" ;;
     stale)   act "relink $BIN_LINK" bash -c 'ln -sfn "$2" "$1"' _ "$BIN_LINK" "$BIN_SOURCE" ;;
-    conflict) echo "  REFUSED: something that is not a link is at $BIN_LINK" ;;
+    conflict) echo "  REFUSED: something that is not a link is at $BIN_LINK"; refused=$((refused+1)) ;;
   esac
   case ":$PATH:" in
     *":${HOME}/.local/bin:"*) ;;
@@ -187,5 +189,10 @@ python3 -m unittest discover -s "$REPO/tests" >/dev/null 2>&1 \
 chmod +x "$BIN_SOURCE" "$REPO/install.sh"
 echo "  entry point: $(python3 "$BIN_SOURCE" where)"
 echo
+if [ "$refused" -gt 0 ]; then
+  echo "NOT INSTALLED EVERYWHERE: $refused target(s) refused; nothing was overwritten." >&2
+  echo "resolve the REFUSED rows above, or re-run with --force." >&2
+  exit 3
+fi
 echo "installed. every harness now reads $REPO/skill/feedrate."
 echo "later, one 'git -C $REPO pull' updates all of them at once."
