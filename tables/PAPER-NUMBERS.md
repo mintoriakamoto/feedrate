@@ -30,3 +30,25 @@ the value and the raw file it reads, so a moved number is traceable.
 | 84.892568 | % | model time as a share of the batched cost | `src/tool_pricing.py` | `the pass law plus the acceptance curve` |
 | 7.6491808e+11 | rows/s | decision kernel, one row per call | `src/tool_pricing.py` | `data/raw/kerv/sustained.json` |
 | 12.438185 | ms | subprocess spawn, per hook | `src/bench_transport.py` | `data/raw/dispatch/transport.json` |
+| 1.0096816 | x | concurrency on one slot, eight requests | `src/served_lane.py` | `data/raw/served-lane/workload.json` |
+| 8.8227846 | % | law error on a real served pass | `src/served_lane.py` | `data/raw/served-lane/workload.json` |
+| 150.15496 | tok/s | one served stream, drafter on | `src/served_lane.py` | `data/raw/served-lane/workload.json` |
+| 933.05876 | tok/s | prefill at 21969 tokens | `src/served_lane.py` | `data/raw/served-lane/prefill.json` |
+| 774.78762 | ms | one fresh tool call on the lane | `src/served_lane.py` | `data/raw/served-lane/decompose.json` |
+| 2.1658817 | x | artifact optimism against eight real calls | `src/served_lane.py` | `data/raw/served-lane/decompose.json` |
+| 243.77 | ms | per-request charge, plain | `src/served_placement.py` | `data/raw/served-placement/prompt.json` |
+| 353.13 | ms | per-request charge, drafter on | `src/served_placement.py` | `data/raw/served-placement/prompt.json` |
+| 9.64 | x | charge against the benchmark pass | `src/served_placement.py` | `data/raw/served-placement/prompt.json` |
+| 2.633 | x | eight requests, plain, eight slots | `src/served_placement.py` | `data/raw/served-placement/matrix.json` |
+| 1.225 | x | eight requests, drafter on | `src/served_placement.py` | `data/raw/served-placement/matrix.json` |
+| 72.39 | tok/s | one tool call, best placement | `src/served_placement.py` | `data/raw/served-placement/toolcalls.json` |
+| 116.868 | ms | context checkpoint inside one request | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 47.4 | percent | checkpoint share of the prompt-eval window | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 1.34 | GB/s | checkpoint copy rate | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 148.5 | MiB | recurrent state computed from the header | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 161 | ms | saved per short request by `-ctxcp 0` | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 4.49 | x | cost of `-ctxcp 0` on a repeated long prompt | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 509.7 | ms | one drafted call, checkpoints on | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 325.7 | ms | one drafted call, checkpoints off | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 4077 | ms | eight drafted calls, checkpoints on | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
+| 2550 | ms | eight drafted calls, checkpoints off | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |

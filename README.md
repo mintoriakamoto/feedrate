@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 44 contract tests; no GPU, no network, no dependencies
+make test      # 66 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -86,6 +86,9 @@ feedrate admission    # the controller and its scenarios
 feedrate kerv         # the zero-weight limit and the pass bridge
 feedrate tools        # price a tool-call workload: generation, decision, transport
 feedrate transport    # time in-process dispatch against a subprocess spawn
+feedrate served       # the law against a live lane's own timings
+feedrate placement    # which placement wins, and the charge none removed
+feedrate checkpoint   # the charge named: a recurrent-state copy, and -ctxcp
 feedrate check        # every quoted number, with tolerances
 feedrate test         # the contract suite
 ```
@@ -100,10 +103,16 @@ feedrate test         # the contract suite
 | `src/admission.py` | the boundary, the greedy controller, 13 self-tests |
 | `src/weightless_limit.py` | a kernel with no shared weights, and the bridge back |
 | `src/tool_pricing.py` | a tool-call workload priced as generation, decision and transport |
+| `src/served_lane.py` | the law against a live API's own timings, and the slot count |
+| `src/served_placement.py` | which placement wins, and the fixed charge none of them removed |
+| `src/served_checkpoint.py` | the charge named: a recurrent-state copy, and `-ctxcp 0` |
 | `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 44 assertions, each recomputed from `data/raw/` |
+| `tests/test_contract.py` | 66 assertions, each recomputed from `data/raw/` |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
+| `data/raw/served-lane/` | concurrency, per-request split and prefill curve from a live lane |
+| `data/raw/served-placement/` | placement matrix, per-call latency, prefix and tool-call rows |
+| `data/raw/served-checkpoint/` | the per-phase trace, the state arithmetic, the `-ctxcp` sweep |
 | `measurement/` | the benchmark driver and the bandwidth probe, to re-measure |
 | `docs/MEASUREMENT.md` | exact invocations, GPU state, and the failure modes |
 | `docs/PROVENANCE.md` | where each artifact came from, and what was redacted |
@@ -138,6 +147,68 @@ model writing the calls is 84.9 %, the decision is 1.6 × 10⁻⁹ %, and the ho
 crossings are 15.1 %. Move the hook in-process and generation becomes 100.00 % —
 the decision is ten thousand times cheaper than the work it gates, and a
 historic ~83,000× hook headline reduces to 9,434× on its own two numbers.
+
+## Does it work on a live lane
+
+The five results above come from benchmark binaries. One lane of the same card
+was measured through its API, and the answer splits in three:
+
+| what | the paper says | the lane does |
+|---|---:|---:|
+| decode, one stream | 37 tok/s | **150 tok/s** |
+| a pass at ~7.7 rows | 31.1 ms | **28.5 ms** |
+| eight concurrent requests | 4.34× cheaper | **1.01×** |
+| prefill, 22 000 tokens | not priced | **933 tok/s** |
+| eight 30-token tool calls | 2856 ms | **6186 ms** |
+
+The law predicts a real served pass to 7–9 %, high side, through a different
+binary running a drafter on rows it was never fitted on. The drafter is why one
+stream reaches 150 tok/s: it fills each pass with ~7.7 rows of work.
+
+The batching gain did not arrive on that capture, because the lane was started
+with **one slot**. Eight concurrent requests queue: the slowest takes 8.0× the fastest, and
+concurrency measures 1.01×. The lever exists; it is a server flag away, and it
+costs context per slot. With the drafter already loading each pass, the law puts
+the best split at four slots and 1.82× — not 4.34×.
+
+And a real call pays a prompt tax the three-term price has no term for: 293 ms
+even when four new tokens are all that changed, 495 ms for 29 new tokens. That
+is why eight real calls cost 6186 ms against 2856 ms of serial prediction.
+
+**The tax is a context checkpoint.** The server's `-lv 4` trace prices one
+four-token request phase by phase: 116.9 ms of the 246.4 ms prompt eval is a
+single copy of the model's recurrent state, 149.626 MiB, created at the exact
+position it was restored from one millisecond earlier. 48 of 65 layers are SSM,
+and 6144 × 128 × 4 bytes × 48 plus conv state is 148.5 MiB, 0.75 % from the
+reported size. It moves at 1.34 GB/s, so the cost is the copy, not the
+arithmetic.
+
+`-ctxcp 0` removes it:
+
+| | checkpoints on | `-ctxcp 0` |
+|---|---:|---:|
+| prompt eval, 4-token prompt | 241.7 ms | **80.6 ms** |
+| prompt eval, 1.1 k-token prefix cached | 245.9 ms | 1103.1 ms |
+| one drafted tool call | 510 ms | **326 ms** |
+| eight drafted tool calls | 4077 ms | **2550 ms** |
+
+1.56× per call and 1.60× across eight, with acceptance and predicted tokens
+unchanged. The price is prefix reuse: the checkpoint *is* the prefix cache for
+a hybrid SSM model, and re-prefilling costs 0.93 ms a token, so the 161 ms the
+checkpoint costs buys 173 tokens of cached prefix. Below that crossover,
+disable it; above it, keep it and pay the 161 ms.
+
+Reproduce that from the capture:
+
+```sh
+python3 src/served_checkpoint.py
+```
+
+Reproduce it from the captures, no GPU needed:
+
+```sh
+python3 src/served_lane.py
+```
 
 ## Verify, do not trust
 

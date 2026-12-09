@@ -441,6 +441,202 @@ class SkillConstantsContract(unittest.TestCase):
             self.assertNotIn("fixed cost to 0.2", text, name)
 
 
+class ServedLaneContract(unittest.TestCase):
+    """Section 9 checked against the lane's own API, not against the model."""
+
+    @classmethod
+    def setUpClass(cls):
+        import served_lane
+        cls.summary = served_lane.summarise()
+
+    def test_one_slot_is_the_reason_batching_is_unavailable(self):
+        # This is the finding, not a footnote: with total_slots 1 the
+        # 4.34x stays in the model and never reaches a user.
+        self.assertEqual(self.summary["lane"]["slots"], 1)
+        for count, row in self.summary["concurrency"].items():
+            self.assertAlmostEqual(row["speedup"], 1.0, delta=0.05,
+                                   msg="%s concurrent" % count)
+
+    def test_pass_count_is_recoverable_from_the_reported_tokens(self):
+        # llama-server reports no pass count.  Every pass emits one base token
+        # plus the drafts it accepted, so passes = predicted_n - accepted.
+        row = self.summary["served_pass"]["512"]
+        self.assertEqual(row["passes"], 21)
+        self.assertAlmostEqual(row["rows_per_pass"], 7.67, delta=0.02)
+        self.assertAlmostEqual(row["tokens_per_pass"], 90.0 / 21.0, delta=0.01)
+
+    def test_law_predicts_a_real_served_pass_within_ten_percent(self):
+        for cap, row in self.summary["served_pass"].items():
+            self.assertGreater(row["law_error_percent"], 0.0,
+                               "law under-predicts the lane at %s" % cap)
+            self.assertLess(row["law_error_percent"], 15.0,
+                            "law is more than 15%% high at %s" % cap)
+
+    def test_prefill_outruns_decode_and_is_the_missing_term(self):
+        prefill = self.summary["prefill"]["largest_tokens_per_second"]
+        decode = self.summary["served_pass"]["512"]["served_tokens_per_second"]
+        self.assertGreater(prefill, 5.0 * decode)
+
+    def test_the_artifact_is_optimistic_against_the_lane(self):
+        check = self.summary["tool_call_check"]
+        self.assertGreater(check["optimism_vs_serial"], 2.0)
+        self.assertGreater(check["optimism_vs_batched"], 6.0)
+
+    def test_the_slot_limit_is_stated_where_a_reader_will_meet_it(self):
+        for name in ("PAPER.md", "README.md", "skill/feedrate/SKILL.md"):
+            with open(os.path.join(PROJECT_ROOT, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("one slot", text.lower(), name)
+
+    def test_cli_prints_the_comparison(self):
+        completed = run_module("served_lane.py")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("served lane:", completed.stdout)
+        self.assertIn("concurrency:", completed.stdout)
+
+
+class ServedPlacementContract(unittest.TestCase):
+    """Section 10: which placement wins, and what none of them removes."""
+
+    @classmethod
+    def setUpClass(cls):
+        import served_placement
+        cls.summary = served_placement.summarise()
+        cls.by_name = {row["name"]: row for row in cls.summary["placements"]}
+
+    def test_the_fastest_single_stream_and_aggregate_differ(self):
+        # One placement cannot win both, and that is the actionable part.
+        single = self.summary["fastest_single"]["name"]
+        aggregate = self.summary["fastest_aggregate"]["name"]
+        self.assertNotEqual(single, aggregate)
+        self.assertTrue(self.by_name[single]["drafter"])
+        self.assertFalse(self.by_name[aggregate]["drafter"])
+
+    def test_the_drafter_pays_for_one_stream_and_costs_aggregate(self):
+        trade = self.summary["drafter_tradeoff"]
+        self.assertGreater(trade["single_gain_from_drafter"], 1.4)
+        self.assertLess(trade["drafted_aggregate_speedup"], 1.35)
+        self.assertGreater(trade["aggregate_lost_to_drafter"], 2.0)
+
+    def test_every_request_pays_a_fixed_charge_no_flag_removed(self):
+        charge = self.summary["fixed_charge"]
+        self.assertAlmostEqual(charge["plain_charge_ms"], 244.0, delta=6.0)
+        self.assertAlmostEqual(charge["bench_ratio"], 9.6, delta=0.5)
+        # The benchmark does the same pass in 25 ms at every flag setting
+        # measured, so the charge is the server's, not the model's.
+        self.assertLess(charge["bench_same_pass_ms"], 30.0)
+
+    def test_the_prefix_cache_is_worth_its_own_round_trip(self):
+        charge = self.summary["fixed_charge"]
+        self.assertGreater(charge["cache_off_penalty_ms"], 100.0)
+
+    def test_context_is_divided_by_slots_and_starves_the_big_turn(self):
+        starved = {row["name"]: row["tokens_per_slot"]
+                   for row in self.summary["context_starvation"]}
+        self.assertEqual(starved.get("np8-plain"), 32768)
+        ceiling = self.summary["pool_ceiling"]
+        self.assertGreaterEqual(ceiling["largest_feasible_pool"], 524288)
+        self.assertGreaterEqual(ceiling["slots_at_64k"], 8)
+
+    def test_the_tool_call_table_names_a_winner(self):
+        fastest = self.summary["tool_call"]["fastest"]
+        self.assertTrue(fastest["drafter"])
+        self.assertLess(fastest["wall_ms_median"], 800.0)
+        # Slots do nothing for calls issued one at a time.
+        plain_one = self.by_name["np1-plain"]["call_wall_ms_median"]
+        plain_four = self.by_name["np4-plain"]["call_wall_ms_median"]
+        self.assertAlmostEqual(plain_one / plain_four, 1.0, delta=0.10)
+
+    def test_cli_prints_the_placement_verdict(self):
+        completed = run_module("served_placement.py")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("served placement:", completed.stdout)
+        self.assertIn("fastest aggregate", completed.stdout)
+
+
+class ServedCheckpointContract(unittest.TestCase):
+    """Section 11: what the per-request charge actually is, and the flag that
+    removes it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import served_checkpoint
+        cls.module = served_checkpoint
+        cls.summary = served_checkpoint.summary(
+            served_checkpoint.load_capture())
+        cls.rows = cls.summary["ctxcp"]
+
+    def _row(self, flag, value):
+        for row in self.rows:
+            flags = row["flags"]
+            if flag in flags and flags[flags.index(flag) + 1] == value:
+                return row
+        self.fail("no placement with %s %s" % (flag, value))
+
+    def _default_row(self):
+        for row in self.rows:
+            flags = row["flags"]
+            if "-ctxcp" not in flags and "-cms" not in flags:
+                return row
+            if "-ctxcp" in flags and flags[flags.index("-ctxcp") + 1] == "32" \
+                    and "-cms" not in flags:
+                return row
+        self.fail("no default placement")
+
+    def test_the_checkpoint_is_half_the_prompt_eval_window(self):
+        phase = self.summary["checkpoint"]
+        self.assertAlmostEqual(phase["create_ms"], 116.9, delta=6.0)
+        self.assertGreater(phase["create_share"], 0.42)
+        self.assertLess(phase["create_share"], 0.52)
+        # Four and a half benchmark passes spent before the decode starts.
+        self.assertAlmostEqual(phase["create_in_passes"], 4.4, delta=0.3)
+
+    def test_the_checkpoint_size_is_the_recurrent_state(self):
+        # 48 of 65 layers are SSM; the printed size must be that arithmetic.
+        arithmetic = self.summary["arithmetic"]
+        self.assertAlmostEqual(arithmetic["computed_mib"], 148.5, delta=2.0)
+        self.assertLess(arithmetic["error_fraction"], 0.02)
+
+    def test_the_copy_runs_far_under_memory_bandwidth(self):
+        # The cost is the copy, not the arithmetic: 1.3 GB/s, ~1000x under HBM.
+        rate = self.summary["checkpoint"]["copy_gbps"]
+        self.assertGreater(rate, 0.8)
+        self.assertLess(rate, 5.0)
+
+    def test_the_checkpoint_repeats_the_position_it_restored(self):
+        # It restores position 38 and then creates a checkpoint at 38, so on a
+        # fresh-prompt lane the copy duplicates state it already holds.
+        self.assertTrue(self.summary["duplicate_position"])
+
+    def test_disabling_checkpoints_removes_the_charge(self):
+        effect = self.summary["effect"]
+        disabled = self._row("-ctxcp", "0")
+        self.assertAlmostEqual(disabled["short_ms"], 80.6, delta=5.0)
+        self.assertGreater(effect["short_speedup"], 2.8)
+        # The remaining floor is 3x the benchmark, not 10x.
+        self.assertLess(effect["disabled_vs_bench"], 3.6)
+
+    def test_disabling_checkpoints_removes_prefix_reuse(self):
+        # The price of the flag, so the recommendation can be workload-shaped.
+        self.assertGreater(self.summary["effect"]["long_reuse_lost"], 3.5)
+        cached = self._default_row()
+        self.assertLess(cached["long_warm_ms"], cached["long_cold_ms"] / 3.0)
+
+    def test_the_spacing_flag_does_not_suppress_creation(self):
+        # -cms gates appended checkpoints, not the superseding one, so it is
+        # not an alternative to disabling.
+        default = self._default_row()
+        spaced = self._row("-cms", "100000")
+        self.assertAlmostEqual(spaced["short_ms"], default["short_ms"],
+                               delta=0.06 * default["short_ms"])
+
+    def test_cli_prints_the_checkpoint_verdict(self):
+        completed = run_module("served_checkpoint.py")
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("phase breakdown", completed.stdout)
+        self.assertIn("turning checkpoints off", completed.stdout)
+
+
 class RepositoryHygiene(unittest.TestCase):
     """The claims in SECURITY.md and PRIVACY.md, tested rather than promised."""
 

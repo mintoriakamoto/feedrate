@@ -45,6 +45,51 @@ Fitted on `llama-bench` verify passes (rows 1, 9, 17, 33 at depth 0), with rows
 * Someone reports a multiplier for "faster tool calls". Price the three terms
   separately: the model writing the call dominates, the decision is 10^4 below
   it, and only the transport is a harness property.
+* Someone asks whether batching will speed up *their* server. Read
+  `total_slots` before quoting 4.34×. One slot measures 1.01×, and the batching
+  gain costs context per slot.
+
+## On a live lane
+
+Measured through the API of a lane on the same card, one slot, dflash2 drafter,
+`--spec-draft-n-max 8`:
+
+| quantity | value | meaning |
+|---|---:|---|
+| served decode, drafter | 150.2 tok/s | one stream; the drafter fills ~7.7 rows a pass |
+| served pass, ~7.7 rows | 28.5 ms | the law says 31.1 ms, so 8.8 % high |
+| served pass rows | 7.7 rows | `passes = predicted_n − accepted`; one base row plus drafts |
+| prefill at 22k tokens | 933 tok/s | 6.2× the decode rate, and a separate charge |
+| prefill fixed cost | 384 ms | intercept of the prompt-time fit |
+| prompt tax, cache hit | 293 ms | charged for four new tokens |
+| of which a context checkpoint | 116.9 ms | 149.6 MiB recurrent-state copy, at the position just restored |
+| checkpoint copy rate | 1.34 GB/s | three orders under HBM; the copy is the cost |
+| prompt tax with `-ctxcp 0` | 80.6 ms | 3.0× less; the flag removes the copy |
+| one drafted call | 510 ms | 326 ms with `-ctxcp 0` (1.56×) |
+| eight drafted calls | 4077 ms | 2550 ms with `-ctxcp 0` (1.60×) |
+| prefix reuse with `-ctxcp 0` | 1103 ms | against 245.9 ms with checkpoints; 4.5× worse |
+| concurrency, one slot | 1.01× | eight concurrent requests queue: slowest is 8.0× fastest |
+| best split with drafter | 4 streams, 1.82× | arithmetic on the law; a quarter of the context each |
+| eight real calls | 6186 ms | the three-term price says 2856 ms serial, so 2.2× optimistic |
+
+The law transfers to a real server: fitted on `llama-bench` verify passes, it
+predicts this lane's pass to under 9 %. What does not transfer is the batch
+gain, because a slot flag decides whether rows from different requests can
+share a pass, and the prompt tax, because the three-term price has no prompt
+term at all.
+
+The prompt tax is a **context checkpoint**, not server plumbing. The server's
+`-lv 4` trace splits one four-token request: 116.9 ms of the 246.4 ms prompt
+eval is a copy of the recurrent state, 149.626 MiB, created at the exact
+position it was restored from one millisecond earlier. 48 of 65 layers are SSM,
+and 6144 × 128 × 4 bytes × 48 plus conv state is 148.5 MiB at f32, 0.75 % from
+the reported size. It copies at 1.34 GB/s.
+
+`-ctxcp 0` removes it and costs prefix reuse, because for a hybrid SSM model the
+checkpoint *is* the prefix cache. Re-prefilling costs 0.93 ms a token, so the
+161 ms buys 173 tokens of shared prefix. Under ~175 tokens shared, disable it;
+over that, keep it. Number of checkpoints is not the lever (`-ctxcp 1` still
+pays 245.8 ms), and neither is `-cms` (246.0 ms at `-cms 100000`).
 
 ## Measured constants
 
@@ -83,8 +128,11 @@ feedrate admission --regime multi
 feedrate kerv                   # zero-weight limit, cards, pass bridge
 feedrate tools                  # a tool-call workload priced in three terms
 feedrate transport              # time dispatch against a spawn
+feedrate served                 # the law against a live lane's timings
+feedrate placement              # which placement wins, and the floor
+feedrate checkpoint             # the charge named, and the flag that removes it
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 44 contract assertions
+feedrate test                   # 66 contract assertions
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```

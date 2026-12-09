@@ -160,7 +160,36 @@ The lane flags that produced `data/raw/prefix/probe.log`:
 Readiness is `/props` returning the expected alias, not a fixed sleep. A
 `503 Loading model` is a load state; a refused connection is a failure.
 
-## 6. What the analysis then checks
+## 6. The per-request checkpoint
+
+`-lv 4` makes the server log each phase with its own clock, which is the only
+way to see inside `prompt_ms`. Start the lane with it, send one four-token
+prompt, and read the journal:
+
+```sh
+python3 measurement/served_checkpoint.py --journal lane.log --request 0
+```
+
+The lines to expect, in order, are `restored context checkpoint`,
+`init sampler`, `superseded`/`created context checkpoint`, `reserve took`, and
+`prompt eval time`. The server prints a line when a phase *finishes*, so a
+phase is the gap that ends at its line. Reading the gap that starts there
+moves the 116.9 ms copy one phase later and reports 3 ms.
+
+Then walk the flag, restarting the lane into each value:
+
+```sh
+python3 measurement/served_checkpoint.py \
+    --restart-cmd 'systemctl --user restart lane@ctxcp-{ctxcp}' \
+    --ctxcp 32 0 1 --out data/raw/served-checkpoint/raw.json \
+    --tool-calls 6 --burst 8
+```
+
+Measure the same long prompt three times before concluding anything about
+prefix reuse: the first sample is a cold prefill and the last is a cache hit,
+so a median of the three describes neither.
+
+## 7. What the analysis then checks
 
 ```sh
 python3 src/reproduce.py --check     # every quoted number, with tolerances

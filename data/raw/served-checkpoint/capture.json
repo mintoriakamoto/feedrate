@@ -1,0 +1,141 @@
+{
+ "lane": {
+  "architecture": "qwen35",
+  "layers": 65,
+  "recurrent_layers": 48,
+  "ssm_inner_size": 6144,
+  "ssm_state_size": 128,
+  "conv_kernel": 4,
+  "bytes_per_element": 4
+ },
+ "arithmetic": {
+  "per_layer_bytes": 3244032,
+  "computed_mib": 148.5,
+  "reported_mib": 149.626,
+  "note": "reported is what the server printed at -lv 4"
+ },
+ "trace": [
+  {
+   "at": "0.15.628.289",
+   "line": "0.15.628.289 I slot   operator(): id  0 | task 7 | restored context checkpoint (pos_min = 38, pos_max = 38, n_tokens = 39, n_past = 39, size = 149.626 MiB)"
+  },
+  {
+   "at": "0.15.628.313",
+   "line": "0.15.628.313 I slot init_sampler: id  0 | task 7 | init sampler, took 0.01 ms, tokens: text = 43, total = 43"
+  },
+  {
+   "at": "0.15.745.181",
+   "line": "0.15.745.181 I slot create_check: id  0 | task 7 | created context checkpoint 2 of 32 (pos_min = 38, pos_max = 38, n_tokens = 39, size = 149.626 MiB)"
+  },
+  {
+   "at": "0.15.748.247",
+   "line": "0.15.748.247 I sched_reserve: reserve took 3.02 ms, sched copies = 1"
+  },
+  {
+   "at": "0.15.856.290",
+   "line": "0.15.856.290 I slot print_timing: id  0 | task 7 | prompt eval time =     246.40 ms /     4 tokens (   61.60 ms per token,    16.23 tokens per second)"
+  }
+ ],
+ "trace_deltas_ms": [
+  0.024,
+  116.868,
+  3.066,
+  108.043
+ ],
+ "placements": [
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "32"
+   ],
+   "label": "ctxcp-32-default",
+   "short_ms": 251.809,
+   "long_cold_ms": 1455.858,
+   "long_warm_ms": 266.872
+  },
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "0"
+   ],
+   "label": "ctxcp-0-disabled",
+   "short_ms": 81.206,
+   "long_cold_ms": 1100.979,
+   "long_warm_ms": 1099.372
+  },
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "1"
+   ],
+   "label": "ctxcp-1",
+   "short_ms": 245.842,
+   "long_cold_ms": 1408.948,
+   "long_warm_ms": 243.659
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-ctxcp",
+    "32"
+   ],
+   "label": "ctxcp32-cms-default",
+   "short_ms": 241.69,
+   "long_cold_ms": 1440.2,
+   "long_warm_ms": 245.9
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-cms",
+    "100000"
+   ],
+   "label": "ctxcp32-cms-100000",
+   "short_ms": 245.954,
+   "long_cold_ms": 1460.4,
+   "long_warm_ms": 253.5
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-ctxcp",
+    "0"
+   ],
+   "label": "ctxcp0-no-reuse",
+   "short_ms": 80.649,
+   "long_cold_ms": 1103.2,
+   "long_warm_ms": 1103.1
+  }
+ ],
+ "canonical": [
+  {
+   "flags": [
+    "-ctxcp",
+    "32"
+   ],
+   "label": "canonical-ctxcp32",
+   "per_call_ms": 509.7,
+   "prompt_ms": 290.4,
+   "predicted_ms": 218.0,
+   "eight_calls_ms": 4077.0,
+   "acceptance": 0.512,
+   "tokens_per_second": 56.9
+  },
+  {
+   "flags": [
+    "-ctxcp",
+    "0"
+   ],
+   "label": "canonical-ctxcp0",
+   "per_call_ms": 325.7,
+   "prompt_ms": 102.9,
+   "predicted_ms": 218.8,
+   "eight_calls_ms": 2550.0,
+   "acceptance": 0.512,
+   "tokens_per_second": 89.0
+  }
+ ]
+}

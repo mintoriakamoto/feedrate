@@ -1,0 +1,113 @@
+{
+ "checkpoint": {
+  "prompt_eval_ms": 246.4,
+  "create_ms": 116.868,
+  "restore_ms": null,
+  "reserve_ms": 3.066,
+  "sampler_ms": 0.024,
+  "create_share": 0.474,
+  "create_in_passes": 4.4,
+  "checkpoint_mib": 149.626,
+  "copy_gbps": 1.34
+ },
+ "arithmetic": {
+  "per_layer_bytes": 3244032,
+  "recurrent_layers": 48,
+  "layers": 65,
+  "computed_mib": 148.5,
+  "reported_mib": 149.626,
+  "error_fraction": 0.0075
+ },
+ "ctxcp": [
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "32"
+   ],
+   "label": "ctxcp-32-default",
+   "short_ms": 251.809,
+   "long_cold_ms": 1455.858,
+   "long_warm_ms": 266.872
+  },
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "0"
+   ],
+   "label": "ctxcp-0-disabled",
+   "short_ms": 81.206,
+   "long_cold_ms": 1100.979,
+   "long_warm_ms": 1099.372
+  },
+  {
+   "source": "stage15",
+   "flags": [
+    "-ctxcp",
+    "1"
+   ],
+   "label": "ctxcp-1",
+   "short_ms": 245.842,
+   "long_cold_ms": 1408.948,
+   "long_warm_ms": 243.659
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-ctxcp",
+    "32"
+   ],
+   "label": "ctxcp32-cms-default",
+   "short_ms": 241.69,
+   "long_cold_ms": 1440.2,
+   "long_warm_ms": 245.9
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-cms",
+    "100000"
+   ],
+   "label": "ctxcp32-cms-100000",
+   "short_ms": 245.954,
+   "long_cold_ms": 1460.4,
+   "long_warm_ms": 253.5
+  },
+  {
+   "source": "stage17",
+   "flags": [
+    "-ctxcp",
+    "0"
+   ],
+   "label": "ctxcp0-no-reuse",
+   "short_ms": 80.649,
+   "long_cold_ms": 1103.2,
+   "long_warm_ms": 1103.1
+  }
+ ],
+ "effect": {
+  "default_label": "ctxcp32-cms-default",
+  "disabled_label": "ctxcp0-no-reuse",
+  "short_saving_ms": 161.0,
+  "short_speedup": 3.0,
+  "long_reuse_lost": 4.49,
+  "disabled_charge_in_passes": 3.03,
+  "disabled_vs_bench": 3.19,
+  "default_vs_bench": 9.55
+ },
+ "canonical": {
+  "default_per_call_ms": 509.7,
+  "disabled_per_call_ms": 325.7,
+  "default_eight_calls_ms": 4077.0,
+  "disabled_eight_calls_ms": 2550.0,
+  "default_acceptance": 0.512,
+  "disabled_acceptance": 0.512,
+  "saved_per_call_ms": 184.0,
+  "per_call_speedup": 1.56,
+  "eight_speedup": 1.6,
+  "drafter_untouched": true
+ },
+ "duplicate_position": true,
+ "law_fixed_pass_ms": 26.57761733354835
+}

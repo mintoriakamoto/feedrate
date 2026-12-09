@@ -453,6 +453,118 @@ step time at the resulting row count. Everything else is rounding.
 
 ---
 
+### Checked against a live lane
+
+Every number above comes from the model. One lane on the same card reports what
+a client actually receives: one slot with all 262 144 tokens of context on it,
+and a dflash2 drafter capped at eight draft tokens.
+
+| what | artifact | served lane |
+|---|---:|---:|
+| decode, one stream | 37 tok/s at one row | **150.2 tok/s** |
+| pass at 6.4–7.7 rows | 30.1–31.1 ms | **28.1–28.5 ms** |
+| eight concurrent requests | 4.34× cheaper | **1.01×** |
+| prefill at 21 969 tokens | not priced | **933 tok/s** |
+| one fresh 30-token call | 357 ms | **775 ms** |
+| eight such calls | 2856 ms | **6186 ms** |
+
+Three of those rows are the paper working. `llama-server` reports no pass count,
+but every pass emits one base token plus the drafts it accepted, so
+`passes = predicted_n − accepted`. That recovers 6.4 and 7.7 rows a pass, and
+the law, fitted on `llama-bench` rows at depth 0, predicts the served pass to
+**7–9 %** — high side, through a different binary, on a drafter. The drafter is
+the phase boundary working from the other direction: it turns 37 tok/s into 150
+by putting ~7.7 rows of useful work in each pass.
+
+The fourth row is the paper not reaching the user. With `total_slots: 1`,
+concurrent requests queue: 0.99×, 1.00×, 1.00×, 1.01× at 1, 2, 4 and 8 requests
+against the same count served serially, and at 8 concurrent the slowest request
+is 8.0× the fastest. The 4.34× is available only after starting the server with
+more slots, which divides the same context between them, so it is a trade rather
+than a free lever. With the drafter already filling a pass, the law puts the
+peak at four streams — 274 tok/s, **1.82×** over one, at a quarter of the
+context each. That last figure is arithmetic on the law, not a measurement; the
+one slot is what blocked measuring it.
+
+The last two rows are the paper missing a term. A served call pays prompt
+processing before it emits a token, and the three-term price has no prompt term.
+293 ms of prompt time for four new tokens on a cache hit, 495 ms for 29 new
+tokens, and 1.2–1.4 ms of HTTP: a real call is dominated by fixed per-request
+work, so eight calls cost 6186 ms against 2856 ms of serial prediction, 2.2×.
+The HTTP crossing is *cheaper* than the 12.438 ms process spawn the artifact
+charges, so that term is conservative. The prompt term is absent.
+
+---
+
+### The fixed charge has a name
+
+The server's own per-phase trace (`-lv 4`) prices the missing term. One
+four-token request, one slot, nothing else on the card:
+
+```
+restored context checkpoint (pos_min = 38, pos_max = 38, n_tokens = 39, size = 149.626 MiB)
+init sampler, took 0.01 ms
+superseding context checkpoint at n_tokens = 39
+created context checkpoint 2 of 32 (pos_min = 38, pos_max = 38, n_tokens = 39, size = 149.626 MiB)
+reserve took 3.02 ms, sched copies = 1
+prompt eval time =     246.40 ms /     4 tokens
+```
+
+The server prints a line when a phase finishes, so a phase is the gap that
+*ends* at its line:
+
+| segment | ms |
+|---|---:|
+| restore print → sampler print | 0.02 |
+| sampler print → **created checkpoint** print | **116.9** |
+| created → `sched_reserve` | 3.1 |
+| reserve → `prompt eval time` (four tokens plus the first sample) | 108.0 |
+
+The checkpoint is created at `pos_min = 38`, the identical position that was
+restored one millisecond earlier, at the identical size. On a fresh-prompt lane
+the server copies 149.6 MiB, discards the copy it restored, and repeats on the
+next request. The buffer is the recurrent state: 48 of 65 layers are SSM, and
+6144 × 128 × 4 bytes × 48 layers plus the convolution state is **148.5 MiB at
+f32** against the 149.626 MiB reported, 0.75 % apart. It moves at **1.34 GB/s**,
+three orders of magnitude under HBM, so the cost is the copy and not the
+arithmetic.
+
+The charge is position-independent once a prefix is cached, which is the
+signature of bookkeeping rather than compute. Prompt eval in milliseconds:
+
+| prompt | `-ctxcp 32` | `-ctxcp 0` |
+|---|---:|---:|
+| 4 tokens, nothing cached | 241.7 | **80.6** |
+| 1 100 tokens, prefix cached | 245.9 | 1103.1 |
+| 1 100 tokens, prefix new | 1444.9 | 1103.2 |
+
+`-ctxcp 0` removes the charge — 161 ms, 3.0× — leaving a floor of 80.6 ms,
+which is 3.2× the benchmark's identical pass instead of 9.6×. The number of
+checkpoints is not the lever (`-ctxcp 1` still pays 245.8 ms) and neither is
+the spacing flag (`-cms 100000` still pays 246.0 ms): what costs 117 ms is
+creating one at all.
+
+It also removes prefix reuse, because for a hybrid SSM model the checkpoint
+*is* the prefix cache — the recurrent state cannot be rolled back otherwise.
+Re-prefilling costs (1103.1 − 80.6) / 1100 = 0.93 ms per token, so the 161 ms
+buys 173 tokens of cached prefix. That is the crossover.
+
+On the drafted lane an agent actually calls, the same flag is 1.56× per call:
+
+| `-ctxcp` | per call | `prompt_ms` | `predicted_ms` | eight calls | acceptance |
+|---:|---:|---:|---:|---:|---:|
+| 32 (default) | 510 ms | 290.4 | 218.0 | 4077 ms | 0.512 |
+| 0 (disabled) | **326 ms** | 102.9 | 218.8 | **2550 ms** | 0.512 |
+
+`prompt_ms + predicted_ms` accounts for the wall clock to within 4 ms in both
+rows, so the three-term price closes once the prompt term is named. The flag
+belongs to the workload: a lane issuing fresh prompts, or prompts sharing under
+~175 tokens, should disable checkpoints; a lane re-sending a growing
+conversation should keep them and pay the 161 ms. The drafter and the
+checkpoint are independent — acceptance and predicted tokens do not move.
+
+---
+
 ## 10. What this does not say
 
 **One card, one model.** Every number is one CMP 170HX and one 27.3 B
@@ -479,6 +591,28 @@ this paper did not measure one.
 **Not a kernel contribution.** The 43 % compute share is a statement about this
 build's dequant and matvec, not a claim that a fused kernel would collect it.
 
+**Prefill is not priced.** The law prices one forward pass carrying M rows, which
+is a decode step. Prompt processing is the same arithmetic at M in the thousands,
+reaching 933 tok/s on the served lane against 150 tok/s of decode, and it is a
+separate charge: a call pays a fixed per-request cost of roughly 290 ms before
+its first token. Any latency claim that omits that term is wrong by the factor
+measured at the end of §9. Of that charge, 117 ms is a context checkpoint, a
+copy of the recurrent state that `-ctxcp 0` removes on a lane that does not
+reuse prefixes. The term is therefore not one constant: it is 326 ms or 510 ms
+per drafted call depending on that flag, and 81 ms or 246 ms of prompt eval on
+a fresh short prompt.
+
+**The checkpoint is a workload choice, not a tuning win.** Disabling it is 1.56×
+on fresh prompts and 4.5× slower on a repeated 1.1 k-token prefix, because the
+checkpoint is the prefix cache for a hybrid SSM model. A lane cannot pick one
+number for both workloads, and a throughput figure quoted without the flag is
+not comparable to one quoted with it.
+
+**Batching availability is a server flag.** Everything in §5–§9 assumes rows from
+different requests can occupy one pass. On the captured lane they cannot: one
+slot, so concurrency measures 1.01× while the model says 4.34×. Before quoting a
+batching gain, read `total_slots` — the arithmetic is not the deliverable.
+
 ---
 
 ## 11. Reproduce it
@@ -489,11 +623,17 @@ every derived number is recomputed from them.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test          # 44 contract tests, no network, no GPU
+make test          # 58 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved
 cat tables/PAPER-NUMBERS.md
+python3 src/served_lane.py   # the law against a live lane's own timings
 ```
+
+The served-lane captures in `data/raw/served-lane/` are the only numbers here
+taken from an API rather than from a benchmark binary. They need no GPU to
+check; re-taking them needs a lane, and `measurement/served_workload.py` is the
+script that took them.
 
 To re-run the measurement itself, `docs/MEASUREMENT.md` has the exact
 `llama-bench`, `llama-batched-bench` and probe invocations, the serving-lane
@@ -519,10 +659,12 @@ during the work:
 | multi-tenant fit | `src/multi_tenant_fit.py` | the second regime and its errors |
 | zero-weight limit | `src/weightless_limit.py` | kerv pricing and the pass bridge |
 | tool-call pricing | `src/tool_pricing.py` | generation, decision and transport for a tool workload |
+| served-lane check | `src/served_lane.py` | the law against a live API's own timings, and the slot count |
 | transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 44 assertions tied to raw files |
+| contract tests | `tests/test_contract.py` | 66 assertions tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
+| served-lane captures | `data/raw/served-lane/` | concurrency, per-request split, prefill curve |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |
 
 ---

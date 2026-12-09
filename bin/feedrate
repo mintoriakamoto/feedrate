@@ -12,6 +12,9 @@ to the checkout, so `git pull` updates the numbers every harness sees.
     feedrate kerv         the zero-weight limit and the pass bridge
     feedrate tools        price a tool-call workload and its three terms
     feedrate transport    time in-process dispatch against a spawn
+    feedrate served       the law against a live lane's own timings
+    feedrate placement    which placement wins, and the charge none removed
+    feedrate checkpoint   the charge named: a recurrent-state copy, and -ctxcp
     feedrate check        every quoted number, with tolerances
     feedrate tables       regenerate tables/ from data/raw
     feedrate test         the contract suite
@@ -37,6 +40,9 @@ COMMANDS = {
     "kerv": ("weightless_limit.py", []),
     "tools": ("tool_pricing.py", []),
     "transport": ("bench_transport.py", []),
+    "served": ("served_lane.py", []),
+    "placement": ("served_placement.py", []),
+    "checkpoint": ("served_checkpoint.py", []),
     "check": ("reproduce.py", ["--check"]),
     "tables": ("reproduce.py", []),
 }
