@@ -63,7 +63,11 @@ Measured through the API of a lane on the same card, one slot, dflash2 drafter,
 | prefill fixed cost | 384 ms | intercept of the prompt-time fit |
 | prompt tax, cache hit | 293 ms | charged for four new tokens |
 | of which a context checkpoint | 116.9 ms | 149.6 MiB recurrent-state copy, at the position just restored |
-| checkpoint copy rate | 1.34 GB/s | three orders under HBM; the copy is the cost |
+| checkpoint copy rate | 1.34 GB/s | 84 % of the host link; the link is the cost |
+| same buffer, device to device | 0.239 ms | 612 GB/s: the card is 392× faster than the link |
+| same buffer, device to host | 93.6 ms | 1.6 GB/s, identical for pinned, pageable and 96-piece |
+| PCIe link | 2.0 x4 | Gen2 x16 card in a x4 port; a x16 slot would cost 29.2 ms |
+| `--cache-ram 0` | 293 ms | keeps the checkpoint, loses the cache: worse than 242 |
 | prompt tax with `-ctxcp 0` | 80.6 ms | 3.0× less; the flag removes the copy |
 | one drafted call | 510 ms | 326 ms with `-ctxcp 0` (1.56×) |
 | eight drafted calls | 4077 ms | 2550 ms with `-ctxcp 0` (1.60×) |
@@ -83,7 +87,17 @@ The prompt tax is a **context checkpoint**, not server plumbing. The server's
 eval is a copy of the recurrent state, 149.626 MiB, created at the exact
 position it was restored from one millisecond earlier. 48 of 65 layers are SSM,
 and 6144 × 128 × 4 bytes × 48 plus conv state is 148.5 MiB at f32, 0.75 % from
-the reported size. It copies at 1.34 GB/s.
+the reported size.
+
+The copy leaves the device. A probe on the same card moves that buffer
+device-to-device in 0.239 ms (612 GB/s) and device-to-host in 93.6 ms
+(1.6 GB/s), and the checkpoint's three measured sizes divide by the second
+rate: 149.6 MiB in 116.9 ms, 180.7 in 142.2, 202.0 in 155.2. The charge is the
+host link at 84 % of its rate. The link is PCIe 2.0 x4: a Gen2 x16 card in a
+port wired x4, so this slot cannot be widened. In a x16 slot the card would
+reach 6.4 GB/s and the charge 29.2 ms, with prefix reuse intact, where
+`-ctxcp 0` buys 161 ms by deleting the cache. `--cache-ram 0` does not move it
+in-device; it keeps the checkpoint and loses the cache.
 
 `-ctxcp 0` removes it and costs prefix reuse, because for a hybrid SSM model the
 checkpoint *is* the prefix cache. Re-prefilling costs 0.93 ms a token, so the
@@ -132,7 +146,7 @@ feedrate served                 # the law against a live lane's timings
 feedrate placement              # which placement wins, and the floor
 feedrate checkpoint             # the charge named, and the flag that removes it
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 66 contract assertions
+feedrate test                   # 72 contract assertions
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```

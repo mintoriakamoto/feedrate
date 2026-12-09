@@ -1,0 +1,8 @@
+0.21.770.711 I srv    load_model: prompt cache is disabled - use `--cache-ram N` to enable it
+0.24.820.268 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 29, pos_max = 29, n_tokens = 30, size = 180.747 MiB)
+0.26.109.681 I slot   operator(): id  0 | task 11 | restored context checkpoint (pos_min = 29, pos_max = 29, n_tokens = 30, n_past = 30, size = 180.747 MiB)
+0.26.251.866 I slot create_check: id  0 | task 11 | created context checkpoint 1 of 32 (pos_min = 29, pos_max = 29, n_tokens = 30, size = 180.747 MiB)
+0.27.532.430 I slot create_check: id  0 | task 11 | created context checkpoint 2 of 32 (pos_min = 1118, pos_max = 1118, n_tokens = 1119, size = 202.042 MiB)
+0.27.787.138 I slot   operator(): id  0 | task 15 | restored context checkpoint (pos_min = 1118, pos_max = 1118, n_tokens = 1119, n_past = 1119, size = 202.042 MiB)
+0.27.942.330 I slot create_check: id  0 | task 15 | created context checkpoint 2 of 32 (pos_min = 1118, pos_max = 1118, n_tokens = 1119, size = 202.042 MiB)
+0.28.024.146 I slot print_timing: id  0 | task 15 | prompt eval time =     322.98 ms /     4 tokens (   80.74 ms per token,    12.38 tokens per second)

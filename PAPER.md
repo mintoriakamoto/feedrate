@@ -525,9 +525,36 @@ restored one millisecond earlier, at the identical size. On a fresh-prompt lane
 the server copies 149.6 MiB, discards the copy it restored, and repeats on the
 next request. The buffer is the recurrent state: 48 of 65 layers are SSM, and
 6144 × 128 × 4 bytes × 48 layers plus the convolution state is **148.5 MiB at
-f32** against the 149.626 MiB reported, 0.75 % apart. It moves at **1.34 GB/s**,
-three orders of magnitude under HBM, so the cost is the copy and not the
-arithmetic.
+f32** against the 149.626 MiB reported, 0.75 % apart.
+
+**Where the 117 ms goes.** A probe on the same card, model resident, moves that
+exact buffer five ways:
+
+| path | ms | GB/s |
+|---|---:|---:|
+| device → device | **0.239** | 612.3 |
+| device → page-locked host | 93.6 | 1.6 |
+| device → pageable host | 94.0 | 1.6 |
+| page-locked host → device | 98.6 | 1.5 |
+| device → host, 96 pieces with a sync each | 95.0 | 1.5 |
+
+The card copies the buffer in a quarter of a millisecond and the link moves it
+in ninety-three. The checkpoint's three measured sizes divide by the second
+rate and nothing else: 149.626 MiB in 116.9 ms, 180.747 in 142.2 ms (measured
+with `--cache-ram 0`) and 202.042 in 155.2 ms, all **1.35 GB/s ± 2 %**, so the
+save runs at 84 % of a raw host copy and 1.25× the raw transfer once
+bookkeeping is added. The correct comparison was never HBM. It is the host
+link.
+
+That link is `PCIe 2.0 x4`. The card is a Gen2 x16 endpoint, but it sits in a
+port wired x4, so this slot cannot be widened and the wire is 1.6 GB/s. In a
+x16 slot the card would reach 6.4 GB/s and the same 117 ms charge would be
+29.2 ms (58.4 ms at x8); that is a hardware fix which keeps every byte of
+prefix reuse, where `-ctxcp 0` buys the same 161 ms by deleting the cache.
+
+`--cache-ram 0` is not that fix. With the prompt cache disabled the checkpoint
+is still created, still crosses the link, and a four-token prompt costs 292.6
+and 294.0 ms instead of 241.7 — the checkpoint survives and the cache does not.
 
 The charge is position-independent once a prefix is cached, which is the
 signature of bookkeeping rather than compute. Prompt eval in milliseconds:
@@ -623,7 +650,7 @@ every derived number is recomputed from them.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test          # 66 contract tests, no network, no GPU
+make test          # 72 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved
 cat tables/PAPER-NUMBERS.md
@@ -662,7 +689,7 @@ during the work:
 | served-lane check | `src/served_lane.py` | the law against a live API's own timings, and the slot count |
 | transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 66 assertions tied to raw files |
+| contract tests | `tests/test_contract.py` | 72 assertions tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
 | served-lane captures | `data/raw/served-lane/` | concurrency, per-request split, prefill curve |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |

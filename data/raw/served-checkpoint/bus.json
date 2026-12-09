@@ -1,0 +1,108 @@
+{
+ "lane": {
+  "binary": "llama.cpp b12818 (build-b12488-ckpt)",
+  "endpoint": "http://127.0.0.1:8082/v1/chat/completions",
+  "gpu": "CMP 170HX, 40960 MiB, 27.6 GiB resident",
+  "model": "qwen35 27.3 B, 4.98 bpw, 65 layers, 48 recurrent (SSM)"
+ },
+ "link": {
+  "device": "0000:05:00.0",
+  "device_name": "NVIDIA CMP 170HX",
+  "upstream_port": "0000:04:00.0",
+  "root_port": "0000:00:02.1",
+  "current_speed": "5.0 GT/s",
+  "current_width": 4,
+  "device_max_width": 16,
+  "device_max_generation": 2,
+  "port_max_width": 4,
+  "root_port_max_width": 4,
+  "root_port_max_speed": "32.0 GT/s",
+  "payload_gbps_at_current": 1.6,
+  "board": "TUF GAMING B650E-PLUS WIFI",
+  "note": "the card is a Gen2 x16 endpoint behind a port wired x4, so the link is Gen2 x4 and this slot cannot be widened; moving the card to a x16 slot would reach 6.4 GB/s (Gen2 x16), taking the charge to about 29 ms"
+ },
+ "probe": {
+  "binary": "measurement/state_copy_probe.cu",
+  "command": "./state_copy_probe 150 30 96",
+  "buffer_mib": 149.626,
+  "iterations": 30,
+  "chunked_pieces": 96,
+  "device": "NVIDIA CMP 170HX",
+  "paths": [
+   {
+    "name": "d2d",
+    "ms": 0.239,
+    "gbps": 612.3
+   },
+   {
+    "name": "d2h_pinned",
+    "ms": 93.634,
+    "gbps": 1.6
+   },
+   {
+    "name": "d2h_pageable",
+    "ms": 93.958,
+    "gbps": 1.6
+   },
+   {
+    "name": "h2d_pinned",
+    "ms": 98.617,
+    "gbps": 1.5
+   },
+   {
+    "name": "d2h_chunks",
+    "ms": 95.036,
+    "gbps": 1.5
+   }
+  ]
+ },
+ "checkpoints": [
+  {
+   "cache_ram_mib": 10240,
+   "pos_min": 38,
+   "n_tokens": 39,
+   "size_mib": 149.626,
+   "create_ms": 116.868,
+   "gbps": 1.342
+  },
+  {
+   "cache_ram_mib": 0,
+   "pos_min": 29,
+   "n_tokens": 30,
+   "size_mib": 180.747,
+   "create_ms": 142.185,
+   "gbps": 1.333
+  },
+  {
+   "cache_ram_mib": 0,
+   "pos_min": 1118,
+   "n_tokens": 1119,
+   "size_mib": 202.042,
+   "create_ms": 155.192,
+   "gbps": 1.365
+  }
+ ],
+ "cache_ram_0": {
+  "short_prompt_ms": [
+   292.6,
+   294.0
+  ],
+  "long_cold_ms": 1573.68,
+  "long_warm_ms": 322.98,
+  "checkpoint_still_created": true,
+  "log": "cache-ram-0.log",
+  "verdict": "the checkpoint survives, the prompt cache does not"
+ },
+ "arithmetic": {
+  "law": "charge_ms = size_mib / 1.35 GB/s",
+  "rate_gbps": 1.347,
+  "rate_spread_gbps": 0.02,
+  "raw_copy_ms_at_149_626_mib": 93.634,
+  "server_overhead_ratio": 1.248,
+  "device_copy_ms": 0.239,
+  "device_vs_host": 392.0,
+  "charge_ms_at_x8": 58.4,
+  "charge_ms_at_x16": 29.2,
+  "note": "x8 and x16 are arithmetic on a wider slot; this port is wired x4, and the card is Gen2, so the reachable ceiling on a x16 slot is 6.4 GB/s"
+ }
+}

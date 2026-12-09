@@ -189,6 +189,39 @@ Measure the same long prompt three times before concluding anything about
 prefix reuse: the first sample is a cold prefill and the last is a cache hit,
 so a median of the three describes neither.
 
+## 6b. Where the copy goes
+
+The 1.34 GB/s in the trace is the rate of a *transfer*, not of a kernel. The
+same buffer moved five ways separates the two:
+
+```sh
+nvcc -O3 -arch=sm_80 -o state_copy_probe measurement/state_copy_probe.cu
+./state_copy_probe 150 30 96
+```
+
+The probe prints the card it selected. It takes a device index as its fourth
+argument when more than one is visible. `150` means the named 149.626 MiB
+checkpoint size, `30` iterations, `96` pieces for the last row. Device-to-device
+is 0.239 ms; device-to-host is 93.6 ms whether the host buffer is page-locked,
+pageable, or cut into 96 synced pieces, which is what makes the link rather
+than the buffer the explanation.
+
+The link itself:
+
+```sh
+nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max --format=csv
+for d in 0000:05:00.0 0000:04:00.0; do
+  echo "$d $(cat /sys/bus/pci/devices/$d/current_link_speed) x$(cat /sys/bus/pci/devices/$d/current_link_width) of $(cat /sys/bus/pci/devices/$d/max_link_width)"
+done
+```
+
+Here that prints Gen2 x4 current, the card's own maximum x16, and the port's
+maximum x4: the card is a Gen2 x16 endpoint in a slot wired for four lanes, so
+this slot cannot be widened. The `-c 524288` pool probe and the
+`--cache-ram 0` run use the same lane with one flag changed; their logs are
+`pool-524288.log` and `cache-ram-0.log`.
+
+
 ## 7. What the analysis then checks
 
 ```sh

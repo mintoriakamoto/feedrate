@@ -17,13 +17,19 @@ One capture in `data/raw/served-checkpoint/`:
                  deltas, the recurrent-state arithmetic, prompt_ms per
                  `-ctxcp` value on a repeated short prompt and a repeated long
                  one, and per-call latency on the drafted lane
+  bus.json       the same buffer moved five ways on the same card, the link
+                 it crosses, three checkpoint sizes against the time each
+                 took, and what `--cache-ram 0` did instead
 
-Five findings, all arithmetic on that file:
+Seven findings, all arithmetic on those files:
 
   1. The checkpoint phase costs about 117 ms of a 246 ms prompt eval, and it
      copies a buffer whose size matches 48 recurrent layers at f32.
-  2. The copy runs at about 1.3 GB/s, roughly a thousand times under HBM, so
-     the cost is the copy and not the arithmetic.
+  2. The copy leaves the device.  The same buffer moves device-to-device in
+     0.239 ms (612 GB/s) and device-to-host in 93.6 ms (1.6 GB/s), and the
+     checkpoint's three sizes all divide by the second rate: 149.6, 180.7 and
+     202.0 MiB took 116.9, 142.2 and 155.2 ms.  The cost is the host link at
+     its full speed, not the copy.
   3. The checkpoint is created at the position it was just restored from, so on
      a fresh-prompt lane it is a duplicate that the next request discards.
   4. `-ctxcp 0` removes the charge entirely: 246 ms becomes 81 ms, and the
@@ -34,6 +40,10 @@ Five findings, all arithmetic on that file:
   6. On the drafted one-slot lane an agent actually calls, the same flag takes
      a call from 510 ms to 326 ms and eight calls from 4077 ms to 2550 ms,
      with acceptance and predicted tokens unchanged.
+  7. The link is PCIe 2.0 x4: the card is a Gen2 x16 endpoint, but the slot it
+     sits in is wired x4, so this slot cannot be widened.  In a x16 slot the
+     card would reach 6.4 GB/s and the charge would fall from 116.9 ms to
+     29.2 ms without giving up a byte of prefix reuse.
 
 Usage
 -----
@@ -60,6 +70,15 @@ def load_capture(directory: str = DEFAULT_DIRECTORY) -> dict:
     """Read the captured document."""
     with open(os.path.join(directory, "capture.json"),
               encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def load_bus(directory: str = DEFAULT_DIRECTORY) -> dict:
+    """Read the copy-path capture, if it is present."""
+    path = os.path.join(directory, "bus.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as handle:
         return json.load(handle)
 
 
@@ -306,11 +325,70 @@ def canonical_effect(capture: dict) -> dict:
     return out
 
 
-def summary(capture: dict) -> dict:
+def bus_bound(bus: dict) -> dict:
+    """The checkpoint priced against the same buffer moved well.
+
+    The 117 ms is not a slow copy.  The same 149.626 MiB moves
+    device-to-device in 0.239 ms (612 GB/s) and device-to-host in 93.6 ms
+    (1.6 GB/s), and all three checkpoint sizes divide by the second rate:
+    149.6, 180.7 and 202.0 MiB took 116.9, 142.2 and 155.2 ms.  The checkpoint
+    leaves the device, and it leaves at the link's full speed.
+
+    The link is PCIe 2.0 x4: the card is a Gen2 x16 endpoint, but the port it
+    sits in is wired x4, so this slot cannot be widened.  On a x16 slot the
+    card would reach 6.4 GB/s and the same charge would be 29.2 ms.  Comparing
+    it to HBM was measuring the wrong wire; the wire is the host link.
+    """
+    if not bus:
+        return {}
+    probe = bus.get("probe") or {}
+    paths = {row["name"]: row for row in probe.get("paths") or []}
+    device = paths.get("d2d") or {}
+    host = paths.get("d2h_pinned") or {}
+    arith = bus.get("arithmetic") or {}
+    link = bus.get("link") or {}
+    out = {
+        "device_copy_ms": device.get("ms"),
+        "device_gbps": device.get("gbps"),
+        "host_copy_ms": host.get("ms"),
+        "host_gbps": host.get("gbps"),
+        "law": arith.get("law"),
+        "checkpoint_gbps": arith.get("rate_gbps"),
+        "at_x8_ms": arith.get("charge_ms_at_x8"),
+        "at_x16_ms": arith.get("charge_ms_at_x16"),
+        "link_width": link.get("current_width"),
+        "device_max_width": link.get("device_max_width"),
+        "root_port_max_width": link.get("root_port_max_width"),
+        "cache_ram_0": bus.get("cache_ram_0"),
+    }
+    if device.get("ms") and host.get("ms"):
+        out["device_over_host"] = round(host["ms"] / device["ms"], 1)
+    if arith.get("rate_gbps") and host.get("gbps"):
+        out["of_link"] = round(arith["rate_gbps"] / host["gbps"], 2)
+    if arith.get("server_overhead_ratio"):
+        out["overhead_vs_raw"] = arith["server_overhead_ratio"]
+    for row in bus.get("checkpoints") or []:
+        if row.get("size_mib") == 149.626:
+            out["checkpoint_ms"] = row.get("create_ms")
+    # The law is fitted on one size and has to predict the other two.
+    rate = arith.get("rate_gbps")
+    misses = []
+    for row in bus.get("checkpoints") or []:
+        if not rate or not row.get("size_mib") or not row.get("create_ms"):
+            continue
+        predicted = row["size_mib"] * 1.048576 / rate
+        misses.append(abs(row["create_ms"] - predicted) / row["create_ms"])
+    if misses:
+        out["law_worst_error_fraction"] = round(max(misses), 4)
+    return out
+
+
+def summary(capture: dict, bus: dict = None) -> dict:
     """Everything the module knows, in one document."""
     return {
         "checkpoint": checkpoint_phase(capture),
         "arithmetic": state_arithmetic(capture),
+        "bus": bus_bound(bus or {}),
         "ctxcp": ctxcp_table(capture),
         "effect": disabled_effect(capture),
         "canonical": canonical_effect(capture),
@@ -326,7 +404,7 @@ def main() -> int:
     args = parser.parse_args()
 
     capture = load_capture(args.directory)
-    result = summary(capture)
+    result = summary(capture, load_bus(args.directory))
 
     if args.json:
         with open(args.json, "w", encoding="utf-8") as handle:
@@ -353,6 +431,32 @@ def main() -> int:
           % (arithmetic["computed_mib"], arithmetic["reported_mib"],
              100.0 * arithmetic["error_fraction"]))
     print("same position?    %8s" % result["duplicate_position"])
+    bus = result.get("bus") or {}
+    if bus:
+        print()
+        print("the same buffer, five ways to move it")
+        print("  device -> device    %6.3f ms  %6.1f GB/s  %s"
+              % (bus["device_copy_ms"], bus["device_gbps"],
+                 "(the card)"))
+        print("  device -> host      %6.3f ms  %6.1f GB/s  %s"
+              % (bus["host_copy_ms"], bus["host_gbps"],
+                 "(%.0fx slower)" % bus["device_over_host"]))
+        print("  the checkpoint      %6.1f ms  %6.2f GB/s  = %.0f %% of the"
+              " link, %.2fx the raw copy"
+              % (bus["checkpoint_ms"], bus["checkpoint_gbps"],
+                 100.0 * bus["of_link"], bus["overhead_vs_raw"]))
+        print("  law                 %s, worst miss %.1f %%"
+              % (bus["law"], 100.0 * bus["law_worst_error_fraction"]))
+        print("  link                x%d of an x%d card in an x%d port"
+              " (Gen2): a x16 slot gives 6.4 GB/s and %.1f ms"
+              % (bus["link_width"], bus["device_max_width"],
+                 bus["root_port_max_width"], bus["at_x16_ms"]))
+        cache = bus.get("cache_ram_0") or {}
+        if cache:
+            print("  --cache-ram 0       %s: %s vs %s ms short"
+                  % (cache["verdict"],
+                     "/".join("%.0f" % row for row in
+                              cache["short_prompt_ms"]), "242"))
     print()
     print("| run | flags | short | long cold | long warm |")
     print("|---|---|---:|---:|---:|")

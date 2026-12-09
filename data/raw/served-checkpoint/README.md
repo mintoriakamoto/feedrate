@@ -32,7 +32,12 @@ into one contiguous request. It holds six things and no prompt text:
 | `placements` | `prompt_ms` per `-ctxcp` value on a short, a repeated long, and a varied long prompt |
 | `canonical` | per-call latency, the eight-call wall and acceptance on the drafted one-slot lane |
 
-`src/served_checkpoint.py` recomputes every published number from this file
+`bus.json` is the second capture: the same 149.626 MiB moved five ways on the
+same card (`copy-probe.out`, from `measurement/state_copy_probe.cu`), the PCIe
+link it crosses, three checkpoint sizes against the time each took, and what
+`--cache-ram 0` did instead (`cache-ram-0.log`).
+
+`src/served_checkpoint.py` recomputes every published number from these files
 without a GPU.
 
 ## Five findings
@@ -46,11 +51,21 @@ without a GPU.
    convolution state is 148.5 MiB at f32, 0.75 % from the 149.626 MiB reported.
 3. **The cost is the copy, not the arithmetic.** 149.626 MiB in 116.9 ms is
    1.34 GB/s, roughly a thousand times under the card's HBM rate.
-4. **`-ctxcp 0` removes it.** A four-token prompt falls from 241.7 ms to
+4. **The copy leaves the device.** The same buffer moves device-to-device in
+   0.239 ms (612 GB/s) and device-to-host in 93.6 ms (1.6 GB/s). The card can
+   do the copy in a quarter millisecond; the 117 ms is the host link, and the
+   checkpoint's three sizes (149.6 / 180.7 / 202.0 MiB in 116.9 / 142.2 /
+   155.2 ms) all divide by 1.35 GB/s.
+5. **The link is x4 of an x16 card.** `PCIe 2.0 x4` current: the card is a
+   Gen2 x16 endpoint in a port wired x4, so this slot cannot be widened. A x16
+   slot gives 6.4 GB/s and a 29.2 ms charge, with prefix reuse intact.
+6. **`--cache-ram 0` is not the fix.** The checkpoint is still created and still
+   crosses the link; a four-token prompt costs 293 ms instead of 242 ms.
+7. **`-ctxcp 0` removes it.** A four-token prompt falls from 241.7 ms to
    80.6 ms (3.0×), and a drafted tool call from 510 ms to 326 ms (1.56×; eight
    calls 4077 ms to 2550 ms, 1.60×). Acceptance and predicted tokens do not
    move, so the drafter is untouched.
-5. **The flag costs prefix reuse, which is the same mechanism.** A cached
+8. **The flag costs prefix reuse, which is the same mechanism.** A cached
    1.1 k-token prefix costs 1103 ms instead of 245.9 ms (4.5×). Re-prefilling
    costs 0.93 ms a token, so the 161 ms the checkpoint costs buys 173 tokens of
    cached prefix. Below that, disable it; above it, keep it.
@@ -76,3 +91,12 @@ not portable. Supply the command that restarts yours into the value being
 measured. Then:
 
     python3 src/served_checkpoint.py --json tables/served_checkpoint.json
+
+The copy probe needs a CUDA toolkit, not the model:
+
+    nvcc -O3 -arch=sm_80 -o state_copy_probe measurement/state_copy_probe.cu
+    ./state_copy_probe 150 30 96
+
+The `--cache-ram 0` run is the same lane with that flag changed and `-lv 4`
+left on; the checkpoint lines and the three `prompt_ms` samples are in
+`cache-ram-0.log`.

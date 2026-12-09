@@ -29,7 +29,7 @@ publication.
 | `dispatch/` | `src/bench_transport.py` on the serving workstation, medians of 11 trials (2000 calls, 5 spawns per trial) | the two hook crossings. Hardware-dependent by construction: re-run it on another machine and the ratio moves. |
 | `served-lane/` | the serving lane's HTTP API, its own `timings` fields | the law against a live server: concurrency, prompt/predicted split, prefill curve, one slot |
 | `served-placement/` | `measurement/served_placement.py`, lane restarted into each placement | slots × drafter × pool matrix, per-call latency, prefix reuse, tool-call wall |
-| `served-checkpoint/` | `measurement/served_checkpoint.py` with `-lv 4`, `-ctxcp 32 0 1` | the per-phase trace, the recurrent-state arithmetic, and the flag that removes the copy |
+| `served-checkpoint/` | `measurement/served_checkpoint.py` with `-lv 4`, `-ctxcp 32 0 1`; `measurement/state_copy_probe.cu`; `nvidia-smi` and the PCIe sysfs attributes | the per-phase trace, the recurrent-state arithmetic, the five-way copy probe, the link's generation and width, and the flag that removes the copy |
 
 ## What was changed, and what was not
 

@@ -1,0 +1,4 @@
+0.24.286.253 W llama_context: n_ctx_seq (524288) > n_ctx_train (262144) -- possible training context overflow
+0.26.303.941 W llama_context: n_ctx_seq (524288) > n_ctx_train (262144) -- possible training context overflow
+0.27.270.901 W srv    load_model: the slot context (524288) exceeds the training context of the model (262144) - capping
+0.27.270.906 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 262144, kv_unified = 'false'

@@ -535,8 +535,20 @@ class ServedPlacementContract(unittest.TestCase):
                    for row in self.summary["context_starvation"]}
         self.assertEqual(starved.get("np8-plain"), 32768)
         ceiling = self.summary["pool_ceiling"]
-        self.assertGreaterEqual(ceiling["largest_feasible_pool"], 524288)
-        self.assertGreaterEqual(ceiling["slots_at_64k"], 8)
+        self.assertEqual(ceiling["per_slot_cap"], 262144)
+        self.assertGreaterEqual(ceiling["slots_at_64k"], 4)
+
+    def test_a_pool_above_the_trained_context_is_capped_and_wasted(self):
+        # Measured, not projected: -c 524288 at np1 loads, the server caps the
+        # slot at n_ctx_train, and the KV for the whole request is allocated
+        # anyway.  Arithmetic on the GGUF header said 786432 tokens fit.
+        ceiling = self.summary["pool_ceiling"]
+        self.assertTrue(ceiling["capped"])
+        self.assertEqual(ceiling["measured"]["requested_ctx"], 524288)
+        self.assertLess(ceiling["per_slot_cap"],
+                        ceiling["measured"]["requested_ctx"])
+        self.assertGreater(ceiling["wasted_gb"], 5.0)
+        self.assertGreaterEqual(ceiling["arithmetic_largest_pool"], 524288)
 
     def test_the_tool_call_table_names_a_winner(self):
         fastest = self.summary["tool_call"]["fastest"]
@@ -563,7 +575,7 @@ class ServedCheckpointContract(unittest.TestCase):
         import served_checkpoint
         cls.module = served_checkpoint
         cls.summary = served_checkpoint.summary(
-            served_checkpoint.load_capture())
+            served_checkpoint.load_capture(), served_checkpoint.load_bus())
         cls.rows = cls.summary["ctxcp"]
 
     def _row(self, flag, value):
@@ -598,10 +610,51 @@ class ServedCheckpointContract(unittest.TestCase):
         self.assertLess(arithmetic["error_fraction"], 0.02)
 
     def test_the_copy_runs_far_under_memory_bandwidth(self):
-        # The cost is the copy, not the arithmetic: 1.3 GB/s, ~1000x under HBM.
+        # 1.3 GB/s is not a slow kernel, it is a host link. The number alone
+        # cannot tell the two apart; the probe does, in the tests below.
         rate = self.summary["checkpoint"]["copy_gbps"]
         self.assertGreater(rate, 0.8)
         self.assertLess(rate, 5.0)
+
+    def test_the_device_moves_the_same_buffer_far_faster_than_the_link(self):
+        bus = self.summary["bus"]
+        self.assertGreater(bus["device_gbps"], 300.0)
+        self.assertLess(bus["host_gbps"], 2.5)
+        self.assertGreater(bus["device_over_host"], 200.0)
+
+    def test_the_checkpoint_runs_at_the_link_rate(self):
+        # The save is 84 % of a raw host copy, so what the charge buys is the
+        # bus, not bookkeeping, and not the model.
+        bus = self.summary["bus"]
+        self.assertGreater(bus["of_link"], 0.75)
+        self.assertLess(bus["of_link"], 1.05)
+        self.assertLess(bus["overhead_vs_raw"], 1.4)
+
+    def test_one_rate_predicts_every_checkpoint_size(self):
+        # Three sizes, three charge times, one divisor. If the law were fitted
+        # to the 149.6 MiB case, the 202.0 MiB case would expose it.
+        bus = self.summary["bus"]
+        self.assertAlmostEqual(bus["checkpoint_gbps"], 1.35, delta=0.05)
+        self.assertLess(bus["law_worst_error_fraction"], 0.03)
+
+    def test_the_link_is_narrower_than_the_card_supports(self):
+        # The card is a Gen2 x16 endpoint; the port is wired x4, so the link
+        # runs at Gen2 x4 and this slot is the ceiling.
+        bus = self.summary["bus"]
+        self.assertEqual(bus["link_width"], 4)
+        self.assertEqual(bus["device_max_width"], 16)
+        self.assertEqual(bus["root_port_max_width"], 4)
+        self.assertAlmostEqual(bus["at_x16_ms"], 29.2, delta=1.5)
+        # x16 is still 2x short of the device copy, because the card is Gen2.
+        self.assertGreater(bus["at_x16_ms"], bus["device_copy_ms"] * 100.0)
+
+    def test_cache_ram_off_keeps_the_checkpoint_and_loses_the_cache(self):
+        # The one hypothesis that would have made the trade-off disappear:
+        # if the checkpoint lived in host memory only for the RAM cache,
+        # disabling the cache would move it to the device.
+        cache = self.summary["bus"]["cache_ram_0"]
+        self.assertTrue(cache["checkpoint_still_created"])
+        self.assertGreater(min(cache["short_prompt_ms"]), 241.7)
 
     def test_the_checkpoint_repeats_the_position_it_restored(self):
         # It restores position 38 and then creates a checkpoint at 38, so on a

@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 66 contract tests; no GPU, no network, no dependencies
+make test      # 72 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -88,7 +88,7 @@ feedrate tools        # price a tool-call workload: generation, decision, transp
 feedrate transport    # time in-process dispatch against a subprocess spawn
 feedrate served       # the law against a live lane's own timings
 feedrate placement    # which placement wins, and the charge none removed
-feedrate checkpoint   # the charge named: a recurrent-state copy, and -ctxcp
+feedrate checkpoint   # the charge named: a recurrent-state copy over a x4 link
 feedrate check        # every quoted number, with tolerances
 feedrate test         # the contract suite
 ```
@@ -105,14 +105,14 @@ feedrate test         # the contract suite
 | `src/tool_pricing.py` | a tool-call workload priced as generation, decision and transport |
 | `src/served_lane.py` | the law against a live API's own timings, and the slot count |
 | `src/served_placement.py` | which placement wins, and the fixed charge none of them removed |
-| `src/served_checkpoint.py` | the charge named: a recurrent-state copy, and `-ctxcp 0` |
+| `src/served_checkpoint.py` | the charge named: a recurrent-state copy over the host link, and `-ctxcp 0` |
 | `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 66 assertions, each recomputed from `data/raw/` |
+| `tests/test_contract.py` | 72 assertions, each recomputed from `data/raw/` |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
 | `data/raw/served-lane/` | concurrency, per-request split and prefill curve from a live lane |
 | `data/raw/served-placement/` | placement matrix, per-call latency, prefix and tool-call rows |
-| `data/raw/served-checkpoint/` | the per-phase trace, the state arithmetic, the `-ctxcp` sweep |
+| `data/raw/served-checkpoint/` | the per-phase trace, the state arithmetic, the `-ctxcp` sweep, the five-way copy probe and the link |
 | `measurement/` | the benchmark driver and the bandwidth probe, to re-measure |
 | `docs/MEASUREMENT.md` | exact invocations, GPU state, and the failure modes |
 | `docs/PROVENANCE.md` | where each artifact came from, and what was redacted |
@@ -180,8 +180,17 @@ four-token request phase by phase: 116.9 ms of the 246.4 ms prompt eval is a
 single copy of the model's recurrent state, 149.626 MiB, created at the exact
 position it was restored from one millisecond earlier. 48 of 65 layers are SSM,
 and 6144 × 128 × 4 bytes × 48 plus conv state is 148.5 MiB, 0.75 % from the
-reported size. It moves at 1.34 GB/s, so the cost is the copy, not the
-arithmetic.
+reported size.
+
+**The copy leaves the device.** The same buffer moved by a probe on the same
+card, with the model resident: device-to-device **0.239 ms** (612 GB/s),
+device-to-host **93.6 ms** (1.6 GB/s). The checkpoint's three measured sizes
+divide by the second rate — 149.6 MiB in 116.9 ms, 180.7 in 142.2, 202.0 in
+155.2 — so the charge is the host link at 84 % of its rate, not a slow copy.
+The link is PCIe 2.0 x4: a Gen2 x16 card in a port wired x4, so this slot
+cannot be widened. In a x16 slot the card would reach 6.4 GB/s and the charge
+29.2 ms. `--cache-ram 0` does not move the checkpoint in-device; it keeps the
+checkpoint and loses the prompt cache.
 
 `-ctxcp 0` removes it:
 

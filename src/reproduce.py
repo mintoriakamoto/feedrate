@@ -191,6 +191,30 @@ def build_number_rows(law: dict, multi: dict, weightless: dict,
              "src/served_checkpoint.py",
              "data/raw/served-checkpoint/capture.json"),
         ]
+        bus = checkpoint.get("bus") or {}
+        if bus:
+            rows += [
+                (bus["device_copy_ms"], "ms",
+                 "the same buffer, device to device",
+                 "src/served_checkpoint.py",
+                 "data/raw/served-checkpoint/bus.json"),
+                (bus["host_copy_ms"], "ms",
+                 "the same buffer, device to host",
+                 "src/served_checkpoint.py",
+                 "data/raw/served-checkpoint/bus.json"),
+                (bus["device_over_host"], "x",
+                 "device copy against host copy",
+                 "src/served_checkpoint.py",
+                 "data/raw/served-checkpoint/bus.json"),
+                (100.0 * bus["of_link"], "percent",
+                 "checkpoint as a share of the link's rate",
+                 "src/served_checkpoint.py",
+                 "data/raw/served-checkpoint/bus.json"),
+                (bus["at_x16_ms"], "ms",
+                 "the same charge in a x16 slot",
+                 "src/served_checkpoint.py",
+                 "data/raw/served-checkpoint/bus.json"),
+            ]
         canonical = checkpoint.get("canonical") or {}
         if canonical:
             rows += [
@@ -327,6 +351,10 @@ def check_contract(law: dict, multi: dict, weightless: dict,
              abs(trade["single_gain_from_drafter"] - 1.57) < 0.10),
             ("a 262144 pool split eight ways starves a 32 k turn",
              32768 in starved),
+            ("a pool above the trained context is capped, not used",
+             placement["pool_ceiling"]["capped"] is True),
+            ("requesting 524288 tokens wastes 6.3 GiB of KV",
+             abs(placement["pool_ceiling"]["wasted_gb"] - 6.3) < 0.3),
         ]
     if checkpoint:
         phase = checkpoint["checkpoint"]
@@ -355,6 +383,21 @@ def check_contract(law: dict, multi: dict, weightless: dict,
             ("disabling checkpoints costs a repeated long prompt 4.5x",
              abs((effect.get("long_reuse_lost") or 0) - 4.49) < 0.30),
         ]
+        bus = checkpoint.get("bus") or {}
+        if bus:
+            checks += [
+                ("the card moves the buffer 392x faster than the link",
+                 abs(bus["device_over_host"] - 392.0) < 25.0),
+                ("the checkpoint runs at 84 % of the link's rate",
+                 abs(100.0 * bus["of_link"] - 84.0) < 8.0),
+                ("one rate predicts three checkpoint sizes within 2 %",
+                 bus["law_worst_error_fraction"] < 0.02),
+                ("the link is x4 of an x16 card in a x4 port",
+                 bus["link_width"] == 4 and bus["device_max_width"] == 16
+                 and bus["root_port_max_width"] == 4),
+                ("--cache-ram 0 keeps the checkpoint",
+                 bus["cache_ram_0"]["checkpoint_still_created"] is True),
+            ]
         default_row = None
         cms_row = None
         for row in sorted(checkpoint["ctxcp"],

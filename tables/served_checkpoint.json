@@ -18,6 +18,35 @@
   "reported_mib": 149.626,
   "error_fraction": 0.0075
  },
+ "bus": {
+  "device_copy_ms": 0.239,
+  "device_gbps": 612.3,
+  "host_copy_ms": 93.634,
+  "host_gbps": 1.6,
+  "law": "charge_ms = size_mib / 1.35 GB/s",
+  "checkpoint_gbps": 1.347,
+  "at_x8_ms": 58.4,
+  "at_x16_ms": 29.2,
+  "link_width": 4,
+  "device_max_width": 16,
+  "root_port_max_width": 4,
+  "cache_ram_0": {
+   "short_prompt_ms": [
+    292.6,
+    294.0
+   ],
+   "long_cold_ms": 1573.68,
+   "long_warm_ms": 322.98,
+   "checkpoint_still_created": true,
+   "log": "cache-ram-0.log",
+   "verdict": "the checkpoint survives, the prompt cache does not"
+  },
+  "device_over_host": 391.8,
+  "of_link": 0.84,
+  "overhead_vs_raw": 1.248,
+  "checkpoint_ms": 116.868,
+  "law_worst_error_fraction": 0.0135
+ },
  "ctxcp": [
   {
    "source": "stage15",

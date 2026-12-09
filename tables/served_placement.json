@@ -345,11 +345,25 @@
   }
  ],
  "pool_ceiling": {
-  "kv_gb_at_largest": 14.5,
-  "largest_feasible_pool": 786432,
-  "note": "full KV on 16 of 65 layers, 18432 bytes per token",
-  "resident_gb_at_largest": 33.9,
-  "slots_at_64k": 12
+  "arithmetic_largest_pool": 786432,
+  "arithmetic_resident_gb": 33.9,
+  "capped": true,
+  "measured": {
+   "command": "llama-server ... -c 524288 -np 1 ... ; curl /props ; nvidia-smi",
+   "health": 200,
+   "log": "pool-524288.log",
+   "props_n_ctx": 262144,
+   "requested_ctx": 524288,
+   "resident_mib_at_canonical": 27787,
+   "resident_mib_at_request": 34231,
+   "slots": 1,
+   "trained_context": 262144,
+   "wasted_gb": 6.3
+  },
+  "note": "full KV on 16 of 65 layers, 18432 bytes per token; the ceiling is n_ctx_train, because a larger -c is capped per slot",
+  "per_slot_cap": 262144,
+  "slots_at_64k": 4,
+  "wasted_gb": 6.3
  },
  "prefix_reuse": [
   {

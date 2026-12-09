@@ -183,19 +183,33 @@ def prefix_reuse(prompt: dict) -> List[dict]:
 
 
 def pool_ceiling(matrix: dict) -> dict:
-    """The largest pool whose KV still fits, and the slots it buys."""
+    """The pool ceiling: the trained context, not the card.
+
+    `kv_budget` is arithmetic on the GGUF header, and by bytes 786432 tokens of
+    KV fit.  `pool_probe` is the measurement that overrules it.  `-c 524288`
+    with one slot loads, then the server caps the slot at `n_ctx_train` and
+    gives back 262144, having allocated KV for the whole 524288.  The card is
+    not the limit, the trained context is, and a pool above it is paid for and
+    unusable.
+    """
     budget = matrix["kv_budget"]
     feasible = [(int(pool), row) for pool, row in budget["by_pool"].items()
                 if row["fits_card"]]
     feasible.sort()
     largest_pool = feasible[-1][0] if feasible else None
+    probe = matrix.get("pool_probe") or {}
     return {
-        "largest_feasible_pool": largest_pool,
-        "kv_gb_at_largest": feasible[-1][1]["kv_gb"] if feasible else None,
-        "resident_gb_at_largest": feasible[-1][1]["resident_gb"]
+        "per_slot_cap": probe.get("props_n_ctx"),
+        "capped": bool(probe and probe["props_n_ctx"] < probe["requested_ctx"]),
+        "wasted_gb": probe.get("wasted_gb"),
+        "measured": probe or None,
+        "arithmetic_largest_pool": largest_pool,
+        "arithmetic_resident_gb": feasible[-1][1]["resident_gb"]
         if feasible else None,
-        "slots_at_64k": largest_pool // 65536 if largest_pool else None,
-        "note": ("full KV on %d of %d layers, %d bytes per token"
+        "slots_at_64k": (probe.get("trained_context") or 0) // 65536
+        if probe else None,
+        "note": ("full KV on %d of %d layers, %d bytes per token; the ceiling "
+                 "is n_ctx_train, because a larger -c is capped per slot"
                  % (budget["full_attention_layers"], budget["total_layers"],
                     budget["bytes_per_token"])),
     }
@@ -340,12 +354,17 @@ def report(document: dict) -> str:
         lines.append("duty   : %s %% busy, util %s %%, clock %s MHz, %s"
                      % (duty.get("duty_cycle_percent"), duty.get("util_median"),
                         duty.get("clock_median"), duty.get("pstate")))
-    lines.append("pool   : %s tokens fit (%.1f GiB KV, %.1f GiB resident), "
-                 "%s slots at 64 k"
-                 % (ceiling["largest_feasible_pool"],
-                    ceiling["kv_gb_at_largest"] or 0.0,
-                    ceiling["resident_gb_at_largest"] or 0.0,
-                    ceiling["slots_at_64k"]))
+    if ceiling.get("per_slot_cap"):
+        lines.append("pool   : %s per slot is the trained cap; -c %s at np%d "
+                     "gives back %s and wastes %.1f GiB"
+                     % (ceiling["per_slot_cap"],
+                        ceiling["measured"]["requested_ctx"],
+                        ceiling["measured"]["slots"],
+                        ceiling["per_slot_cap"], ceiling["wasted_gb"]))
+    else:
+        lines.append("pool   : %s tokens fit by arithmetic (%.1f GiB resident)"
+                     % (ceiling["arithmetic_largest_pool"],
+                        ceiling["arithmetic_resident_gb"] or 0.0))
     if document["context_starvation"]:
         lines.append("starved: " + ", ".join(
             "%s %d" % (row["name"], row["tokens_per_slot"])

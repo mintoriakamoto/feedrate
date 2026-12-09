@@ -272,5 +272,17 @@
    "source": "stage2.jsonl",
    "tokens_per_slot": 241664
   }
- ]
+ ],
+ "pool_probe": {
+  "requested_ctx": 524288,
+  "slots": 1,
+  "health": 200,
+  "props_n_ctx": 262144,
+  "trained_context": 262144,
+  "resident_mib_at_request": 34231,
+  "resident_mib_at_canonical": 27787,
+  "wasted_gb": 6.3,
+  "log": "pool-524288.log",
+  "command": "llama-server ... -c 524288 -np 1 ... ; curl /props ; nvidia-smi"
+ }
 }
