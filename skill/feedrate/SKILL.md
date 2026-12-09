@@ -152,7 +152,7 @@ feedrate served                 # the law against a live lane's timings
 feedrate placement              # which placement wins, and the floor
 feedrate checkpoint             # the charge named, and the flag that removes it
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 73 contract assertions
+feedrate test                   # 75 contract tests
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```

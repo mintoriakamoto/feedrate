@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 73 contract tests; no GPU, no network, no dependencies
+make test      # 75 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -108,7 +108,7 @@ feedrate test         # the contract suite
 | `src/served_checkpoint.py` | the charge named: a recurrent-state copy over the host link, and `-ctxcp 0` |
 | `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 73 tests over `data/raw/`; the live-hardware ones pin what the probe recorded |
+| `tests/test_contract.py` | 75 tests over `data/raw/`; the live-hardware ones pin what the probe recorded, and one enforces the PRIVACY.md claims |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
 | `data/raw/served-lane/` | concurrency, per-request split and prefill curve from a live lane |
 | `data/raw/served-placement/` | placement matrix, per-call latency, prefix and tool-call rows |

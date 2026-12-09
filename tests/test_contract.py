@@ -770,6 +770,36 @@ class RepositoryHygiene(unittest.TestCase):
                     self.assertIsNone(
                         match, "%s matches a credential pattern" % path)
 
+    HOST_PATTERNS = (
+        (re.compile(r"\b[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]\b"),
+         "a PCI bus address"),
+        (re.compile(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b"),
+         "a MAC address"),
+        (re.compile(r"GPU-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
+                    r"[0-9a-f]{4}-[0-9a-f]{12}"), "a device UUID"),
+        (re.compile(r"/home/[a-z][a-z0-9_-]+/"), "an operator home path"),
+        (re.compile(r"/Users/[A-Za-z][A-Za-z0-9_-]*/"), "a home path"),
+    )
+
+    def test_no_host_identifiers_anywhere_in_the_tree(self):
+        # PRIVACY.md promises no hostnames, MACs, UUIDs or bus paths.  This is
+        # the test behind that promise, and it is the one that was missing: a
+        # bus address and the board model had reached bus.json, and the same
+        # bus address sat in a reproduction command in the docs.
+        for directory, dirs, files in os.walk(PROJECT_ROOT):
+            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+            for name in files:
+                path = os.path.join(directory, name)
+                try:
+                    with open(path, encoding="utf-8") as handle:
+                        text = handle.read()
+                except (UnicodeDecodeError, OSError):
+                    continue
+                for pattern, what in self.HOST_PATTERNS:
+                    match = pattern.search(text)
+                    self.assertIsNone(
+                        match, "%s carries %s" % (path, what))
+
     def test_bundled_data_matches_its_checksums(self):
         manifest = os.path.join(DATA_DIRECTORY, "SHA256SUMS")
         with open(manifest, encoding="utf-8") as handle:

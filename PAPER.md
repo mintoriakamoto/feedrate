@@ -677,7 +677,7 @@ every derived number is recomputed from them.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test          # 73 contract tests, no network, no GPU
+make test          # 75 contract tests, no network, no GPU
 make tables        # regenerates every quoted number from data/raw
 make check         # fails if a quoted number moved
 cat tables/PAPER-NUMBERS.md
@@ -716,7 +716,7 @@ during the work:
 | served-lane check | `src/served_lane.py` | the law against a live API's own timings, and the slot count |
 | transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 73 tests tied to raw files |
+| contract tests | `tests/test_contract.py` | 75 tests tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
 | served-lane captures | `data/raw/served-lane/` | concurrency, per-request split, prefill curve |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |

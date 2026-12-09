@@ -216,13 +216,34 @@ The link itself:
 
 ```sh
 nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max --format=csv
-for d in 0000:05:00.0 0000:04:00.0; do
-  echo "$d speed=$(cat /sys/bus/pci/devices/$d/current_link_speed) \
-x$(cat /sys/bus/pci/devices/$d/current_link_width) \
-max_speed=$(cat /sys/bus/pci/devices/$d/max_link_speed) \
-max_width=$(cat /sys/bus/pci/devices/$d/max_link_width)"
+bdf=$(nvidia-smi --query-gpu=name,pci.bus_id --format=csv,noheader \
+      | grep -i 'CMP 170' | cut -d, -f2 | tr -d ' ' | sed 's/^[0-9a-f]\{4\}//')
+dev=/sys/bus/pci/devices/$bdf
+port=$(dirname "$(readlink -f "$dev")")
+for d in "$dev" "$port"; do
+  echo "$(basename "$d") speed=$(cat "$d/current_link_speed") \
+x$(cat "$d/current_link_width") \
+max_speed=$(cat "$d/max_link_speed") \
+max_width=$(cat "$d/max_link_width")"
 done
 ```
+
+`nvidia-smi` prints a 64-bit bus id; dropping the first four domain nibbles gives
+the sysfs name, and `readlink -f` on the card's directory lands inside its
+upstream port, so the second line is the port. Here that is `5.0 GT/s x4` on both,
+max width 16 on the card and 4 on the port, and max speed 2.5 GT/s on the card
+against 16.0 GT/s on the port.
+
+Read that carefully, because the two ceilings have different owners. The port is
+wired for four lanes, so width is the slot's limit. The port advertises 16 GT/s,
+so generation is not the port's limit either — the card is. The card's own
+`max_link_speed` says 2.5 GT/s and `nvidia-smi` says `Device Max 1`, while the
+link actually trains at 5.0 GT/s, so that register is unreliable. A Gen1 x4 link
+cannot carry the measured 1.68 GB/s, so the trained figure is the trustworthy one
+and the x16 projection is quoted both ways. The only hardware lever is a x16
+slot. The `-c 524288` pool probe and the
+`--cache-ram 0` run use the same lane with one flag changed; their logs are
+`pool-524288.log` and `cache-ram-0.log`.
 
 Here that prints Gen2 x4 current, the card's own maximum x16, and the port's
 maximum x4: an x16 card in a slot wired for four lanes, so this slot cannot be

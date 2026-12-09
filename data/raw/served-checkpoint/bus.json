@@ -6,10 +6,10 @@
   "model": "qwen35 architecture, 27.3 B at 4.98 bpw, 65 layers, 48 recurrent (SSM)"
  },
  "link": {
-  "device": "0000:05:00.0",
+  "device": "the GPU under test",
   "device_name": "NVIDIA CMP 170HX",
-  "upstream_port": "0000:04:00.0",
-  "root_port": "0000:00:02.1",
+  "upstream_port": "the port the card sits in",
+  "root_port": "the root port above it",
   "current_speed": "5.0 GT/s",
   "current_width": 4,
   "device_max_width": 16,
@@ -19,9 +19,10 @@
   "theoretical_gbps_at_current": 2.0,
   "payload_gbps_at_current": 1.676,
   "efficiency": 0.838,
-  "board": "TUF GAMING B650E-PLUS WIFI",
-  "generation_note": "The link trains at 5.0 GT/s x4, which Gen1 x4 cannot carry (1.0 GB/s ceiling against 1.676 measured), yet sysfs max_link_speed reads 2.5 GT/s and nvidia-smi reports Device Max 1 while Max and Current say 2. The endpoint's capability registers are unreliable, so the x16 projection is a pair: 8.0 GB/s and 29.2 ms if the link repeats Gen2, 4.0 GB/s and 58.4 ms if the Gen1 register is real.",
-  "note": "the port is wired x4, so this slot cannot be widened; a x16 slot is the only hardware lever"
+  "generation_note": "The link trains at 5.0 GT/s x4. The upstream port advertises 16.0 GT/s and x4, so it is not the generation that binds \u2014 the card does. The card's own max_link_speed register reads 2.5 GT/s (Gen1) and nvidia-smi reports Device Max 1, while both the card and the port train at 5.0 GT/s, so that capability register is unreliable. Generation is capped by the card, width by the slot: a x16 slot is the only hardware lever. The x16 projection is a pair, 8.0 GB/s and 29.2 ms if the link repeats Gen2, 4.0 GB/s and 58.4 ms if the Gen1 register is real.",
+  "note": "the port is wired x4, so this slot cannot be widened; a x16 slot is the only hardware lever",
+  "addresses": "omitted: a bus address names the host, which PRIVACY.md excludes; widths and speeds are the evidence",
+  "port_max_speed": "16.0 GT/s"
  },
  "probe": {
   "binary": "measurement/state_copy_probe.cu",

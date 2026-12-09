@@ -14,6 +14,12 @@ It does **not** contain:
 * MAC addresses, serial numbers, UUIDs, or device paths on any bus,
 * analytics, telemetry, or a user identifier of any kind.
 
+Each exclusion above is a test, not a promise:
+`tests/test_contract.py::RepositoryHygiene.test_no_host_identifiers_anywhere_in_the_tree`
+fails on a PCI bus address, a MAC address, a device UUID or a home path anywhere
+in the tree. It exists because three of them had reached the published files
+before it did.
+
 The only network address in the tree is `http://127.0.0.1:8082`, recorded in
 `data/raw/prefix/probe.log` because that is the loopback port the probe called.
 It names no machine and identifies nobody. No measurement was taken over a
