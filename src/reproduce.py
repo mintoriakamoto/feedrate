@@ -397,6 +397,10 @@ def check_contract(law: dict, multi: dict, weightless: dict,
                  and bus["root_port_max_width"] == 4),
                 ("--cache-ram 0 keeps the checkpoint",
                  bus["cache_ram_0"]["checkpoint_still_created"] is True),
+                ("the link rate is flat from 4 MiB to 600 MiB",
+                 bus["scaling_gbps_max"] - bus["scaling_gbps_min"] < 0.2),
+                ("600 MiB takes four times the 150 MiB transfer",
+                 abs(bus["scaling_ratio_600_over_150"] - 4.0) < 0.3),
             ]
         default_row = None
         cms_row = None

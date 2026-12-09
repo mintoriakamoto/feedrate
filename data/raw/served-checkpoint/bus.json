@@ -104,5 +104,32 @@
   "charge_ms_at_x8": 58.4,
   "charge_ms_at_x16": 29.2,
   "note": "x8 and x16 are arithmetic on a wider slot; this port is wired x4, and the card is Gen2, so the reachable ceiling on a x16 slot is 6.4 GB/s"
+ },
+ "scaling": {
+  "command": "./state_copy_probe {4,37,150,600} 20 96",
+  "log": "scaling.out",
+  "rows": [
+   {
+    "mib": 4,
+    "d2h_pinned_ms": 2.521,
+    "gbps": 1.5
+   },
+   {
+    "mib": 37,
+    "d2h_pinned_ms": 23.168,
+    "gbps": 1.6
+   },
+   {
+    "mib": 149.626,
+    "d2h_pinned_ms": 93.638,
+    "gbps": 1.6
+   },
+   {
+    "mib": 600,
+    "d2h_pinned_ms": 375.422,
+    "gbps": 1.6
+   }
+  ],
+  "verdict": "flat rate across 150x of buffer: the ceiling is the link, not the call shape"
  }
 }

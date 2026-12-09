@@ -204,7 +204,9 @@ argument when more than one is visible. `150` means the named 149.626 MiB
 checkpoint size, `30` iterations, `96` pieces for the last row. Device-to-device
 is 0.239 ms; device-to-host is 93.6 ms whether the host buffer is page-locked,
 pageable, or cut into 96 synced pieces, which is what makes the link rather
-than the buffer the explanation.
+than the buffer the explanation. Run it at 4, 37, 150 and 600 MiB and the host
+rate stays at 1.5–1.6 GB/s with time linear in size, so neither allocation nor
+call shape is the ceiling.
 
 The link itself:
 

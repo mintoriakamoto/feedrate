@@ -67,6 +67,7 @@ Measured through the API of a lane on the same card, one slot, dflash2 drafter,
 | same buffer, device to device | 0.239 ms | 612 GB/s: the card is 392× faster than the link |
 | same buffer, device to host | 93.6 ms | 1.6 GB/s, identical for pinned, pageable and 96-piece |
 | PCIe link | 2.0 x4 | Gen2 x16 card in a x4 port; a x16 slot would cost 29.2 ms |
+| host copy, 4 to 600 MiB | 1.5–1.6 GB/s | flat rate, so the link and not the call shape is the ceiling |
 | `--cache-ram 0` | 293 ms | keeps the checkpoint, loses the cache: worse than 242 |
 | prompt tax with `-ctxcp 0` | 80.6 ms | 3.0× less; the flag removes the copy |
 | one drafted call | 510 ms | 326 ms with `-ctxcp 0` (1.56×) |
@@ -147,7 +148,7 @@ feedrate served                 # the law against a live lane's timings
 feedrate placement              # which placement wins, and the floor
 feedrate checkpoint             # the charge named, and the flag that removes it
 feedrate check                  # every quoted number, with tolerances
-feedrate test                   # 72 contract assertions
+feedrate test                   # 73 contract assertions
 feedrate where                  # the checkout this resolves to
 feedrate paper                  # the number table the paper cites
 ```

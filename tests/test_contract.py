@@ -648,6 +648,16 @@ class ServedCheckpointContract(unittest.TestCase):
         # x16 is still 2x short of the device copy, because the card is Gen2.
         self.assertGreater(bus["at_x16_ms"], bus["device_copy_ms"] * 100.0)
 
+    def test_the_link_rate_is_flat_across_buffer_sizes(self):
+        # 4 MiB to 600 MiB, a 150x range: if the cost were allocation or the
+        # kernel, the rate would move.  It stays on the link.
+        bus = self.summary["bus"]
+        self.assertEqual(bus["scaling_sizes"], 4)
+        self.assertLess(bus["scaling_gbps_max"] - bus["scaling_gbps_min"], 0.2)
+        # Four times the bytes, four times the time.
+        self.assertAlmostEqual(bus["scaling_ratio_600_over_150"], 4.0,
+                               delta=0.3)
+
     def test_cache_ram_off_keeps_the_checkpoint_and_loses_the_cache(self):
         # The one hypothesis that would have made the trade-off disappear:
         # if the checkpoint lived in host memory only for the RAM cache,

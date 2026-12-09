@@ -26,7 +26,7 @@ Read the paper: **[PAPER.md](PAPER.md)**.
 ```sh
 git clone https://github.com/mintoriakamoto/feedrate.git
 cd feedrate
-make test      # 72 contract tests; no GPU, no network, no dependencies
+make test      # 73 contract tests; no GPU, no network, no dependencies
 make tables    # regenerate every number the paper quotes
 make check     # exit 1 if any quoted number moved
 ```
@@ -108,7 +108,7 @@ feedrate test         # the contract suite
 | `src/served_checkpoint.py` | the charge named: a recurrent-state copy over the host link, and `-ctxcp 0` |
 | `src/bench_transport.py` | the two hook mechanisms, timed on the machine that runs them |
 | `src/reproduce.py` | runs all of the above, writes `tables/` |
-| `tests/test_contract.py` | 72 assertions, each recomputed from `data/raw/` |
+| `tests/test_contract.py` | 73 assertions, each recomputed from `data/raw/` |
 | `data/raw/` | every measurement quoted, checksummed in `data/SHA256SUMS` |
 | `data/raw/served-lane/` | concurrency, per-request split and prefill curve from a live lane |
 | `data/raw/served-placement/` | placement matrix, per-call latency, prefix and tool-call rows |
@@ -184,7 +184,8 @@ reported size.
 
 **The copy leaves the device.** The same buffer moved by a probe on the same
 card, with the model resident: device-to-device **0.239 ms** (612 GB/s),
-device-to-host **93.6 ms** (1.6 GB/s). The checkpoint's three measured sizes
+device-to-host **93.6 ms** (1.6 GB/s), flat from 4 MiB to 600 MiB. The
+checkpoint's three measured sizes
 divide by the second rate — 149.6 MiB in 116.9 ms, 180.7 in 142.2, 202.0 in
 155.2 — so the charge is the host link at 84 % of its rate, not a slow copy.
 The link is PCIe 2.0 x4: a Gen2 x16 card in a port wired x4, so this slot

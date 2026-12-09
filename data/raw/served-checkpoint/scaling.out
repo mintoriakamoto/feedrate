@@ -1,0 +1,40 @@
+### 4 MiB
+NVIDIA CMP 170HX, 4.0 MiB on one card
+path                   ms       GB/s  vs lane
+d2d                 0.006      675.2 20199.8x
+d2h_pinned          2.521        1.5    46.4x
+d2h_pageable        2.549        1.5    45.8x
+h2d_pinned          2.657        1.5    44.0x
+d2h_chunks          3.260        1.2    35.9x
+
+chunked: 96 pieces of 0.04 MiB, each followed by a sync
+### 37 MiB
+NVIDIA CMP 170HX, 37.0 MiB on one card
+path                   ms       GB/s  vs lane
+d2d                 0.063      572.8  1852.7x
+d2h_pinned         23.168        1.6     5.0x
+d2h_pageable       23.301        1.6     5.0x
+h2d_pinned         24.557        1.5     4.8x
+d2h_chunks         26.308        1.4     4.4x
+
+chunked: 96 pieces of 0.39 MiB, each followed by a sync
+### 150 MiB
+NVIDIA CMP 170HX, 149.6 MiB on one card
+path                   ms       GB/s  vs lane
+d2d                 0.519      281.5   225.2x
+d2h_pinned         93.638        1.6     1.2x
+d2h_pageable       93.958        1.6     1.2x
+h2d_pinned         98.614        1.5     1.2x
+d2h_chunks         95.117        1.5     1.2x
+
+chunked: 96 pieces of 1.56 MiB, each followed by a sync
+### 600 MiB
+NVIDIA CMP 170HX, 600.0 MiB on one card
+path                   ms       GB/s  vs lane
+d2d                 0.920      636.9   127.0x
+d2h_pinned        375.422        1.6     0.3x
+d2h_pageable      376.611        1.6     0.3x
+h2d_pinned        395.387        1.5     0.3x
+d2h_chunks        377.115        1.6     0.3x
+
+chunked: 96 pieces of 6.25 MiB, each followed by a sync

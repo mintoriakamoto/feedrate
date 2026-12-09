@@ -361,6 +361,18 @@ def bus_bound(bus: dict) -> dict:
         "root_port_max_width": link.get("root_port_max_width"),
         "cache_ram_0": bus.get("cache_ram_0"),
     }
+    scaling = bus.get("scaling") or {}
+    rows = scaling.get("rows") or []
+    if rows:
+        out["scaling_gbps_min"] = min(row["gbps"] for row in rows)
+        out["scaling_gbps_max"] = max(row["gbps"] for row in rows)
+        out["scaling_sizes"] = len(rows)
+        big = [row for row in rows if row["mib"] == 600]
+        small = [row for row in rows if row["mib"] == 149.626]
+        if big and small:
+            # 600 MiB is four times the checkpoint; linear time is four times.
+            out["scaling_ratio_600_over_150"] = round(
+                big[0]["d2h_pinned_ms"] / small[0]["d2h_pinned_ms"], 2)
     if device.get("ms") and host.get("ms"):
         out["device_over_host"] = round(host["ms"] / device["ms"], 1)
     if arith.get("rate_gbps") and host.get("gbps"):
@@ -451,6 +463,12 @@ def main() -> int:
               " (Gen2): a x16 slot gives 6.4 GB/s and %.1f ms"
               % (bus["link_width"], bus["device_max_width"],
                  bus["root_port_max_width"], bus["at_x16_ms"]))
+        if bus.get("scaling_sizes"):
+            print("  size                %d buffers from 4 to 600 MiB stay at"
+                  " %.1f-%.1f GB/s; 4x the size is %.1fx the time"
+                  % (bus["scaling_sizes"], bus["scaling_gbps_min"],
+                     bus["scaling_gbps_max"],
+                     bus["scaling_ratio_600_over_150"]))
         cache = bus.get("cache_ram_0") or {}
         if cache:
             print("  --cache-ram 0       %s: %s vs %s ms short"

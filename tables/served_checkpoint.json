@@ -41,6 +41,10 @@
    "log": "cache-ram-0.log",
    "verdict": "the checkpoint survives, the prompt cache does not"
   },
+  "scaling_gbps_min": 1.5,
+  "scaling_gbps_max": 1.6,
+  "scaling_sizes": 4,
+  "scaling_ratio_600_over_150": 4.01,
   "device_over_host": 391.8,
   "of_link": 0.84,
   "overhead_vs_raw": 1.248,

@@ -33,9 +33,10 @@ into one contiguous request. It holds six things and no prompt text:
 | `canonical` | per-call latency, the eight-call wall and acceptance on the drafted one-slot lane |
 
 `bus.json` is the second capture: the same 149.626 MiB moved five ways on the
-same card (`copy-probe.out`, from `measurement/state_copy_probe.cu`), the PCIe
-link it crosses, three checkpoint sizes against the time each took, and what
-`--cache-ram 0` did instead (`cache-ram-0.log`).
+same card (`copy-probe.out`, from `measurement/state_copy_probe.cu`), the same
+path at 4, 37, 150 and 600 MiB (`scaling.out`), the PCIe link it crosses, three
+checkpoint sizes against the time each took, and what `--cache-ram 0` did
+instead (`cache-ram-0.log`).
 
 `src/served_checkpoint.py` recomputes every published number from these files
 without a GPU.

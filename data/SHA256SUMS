@@ -1,5 +1,8 @@
 08793121320efe8e75a0c77916dff628729e333da0fef93806b49555456d906a  data/raw/hetero/scale16.jsonl
 0938b2bd40c4869e9aeaba9969b22079a2ae3de0bacbaf610ebefc9aec2fa0c1  data/raw/served-placement/README.md
+096dc17c6c01a56ebcfb3b2659e36f4072611640492c4cabe9631d1dfe9d5737  data/raw/served-checkpoint/bus.json
+172d077a9fd8eeb89d35c5ad585d953a2187795a449553f27de024daa8127862  data/raw/served-checkpoint/scaling.out
+1a234e5fb35d5c8fc6e909384ef62def02e90271f7fcd4ddf124c597dfbd4d63  data/raw/served-checkpoint/README.md
 33c9b8f18f6e13e1960f1d8082e3cd61a5586aa95af361b64d4bb6e3afb23e88  data/raw/served-lane/README.md
 38c4c12c1255c6347fa291469ef49c5943bc846c4029834d3dae8d0fb9a8cae8  data/raw/hetero/scale2.jsonl
 3aa3b93c86045aac5d729557df167db0f8fd5f100a39aaa57df4d98254152033  data/raw/hetero/dense4.jsonl
@@ -17,7 +20,6 @@
 75faf1e9a42ea80fe912153293d93ba67217def23d3c53a5ad0aa4a1c46baf01  data/raw/cache/draft-curve.json
 7671afb4636f23778b8603b4b23c3e5f85fc150e89b5ce3ab545b9219e6eec2e  data/raw/lane-sweep7b/verify.jsonl
 76e1c97d545e13ae17dc7cea8a52a911af4bd811f62dc50ee21c9816b2db751e  data/raw/lane-sweep10/c2_spec_np4.json
-7a48b8f586fffbd37e4721ce4da9cff9d43a14ccba68227d398b9363b51d55b0  data/raw/served-checkpoint/README.md
 8007fdb4a62272629e5b6d7396e3fdeca7ddbdb37ed5ea65f2133e18e93dc62e  data/raw/prefix/probe.log
 813cb0651d69c8d775469a53bbc26cb321000470eda8dc4c8dd989131a177e14  data/raw/hetero/one256.jsonl
 827c28fdbf8a3bba51c48f4839ad2d8dc77bed534093a3bdde23694a4ed45e50  data/raw/served-placement/prompt.json
@@ -25,7 +27,6 @@
 8e4b2a8efcb317c1addf1ebc6c60b0f6fa488cc9f9fed39d88152aaa68546d00  data/raw/kerv/sustained.json
 ad2363a0910617331325ea41055322936f1d3c326b92c77932026fc49e0059de  data/raw/served-placement/matrix.json
 b1c770e70f7032a79656afd38d9bdc3460139908a9d8fd5828009a1ded311721  data/raw/served-checkpoint/cache-ram-0.log
-bdc814b85ed8316fba9886135113b3eb018268b9a4ba20496f67026f8a292dda  data/raw/served-checkpoint/bus.json
 bf6be45ea49c388776ffceb177070346423330bb421ab833366eebe672451f82  data/raw/pass-probe/README.md
 c1cd139c8fd237391261319b8ef136b131e9df869fc9973e38372c077a960d59  data/raw/hetero/four64.jsonl
 c428ff91a5f85968849aa788a36af657f0f49c4d91769107874bd0010af68dc0  data/raw/lane-sweep10/a1_suffix.json
