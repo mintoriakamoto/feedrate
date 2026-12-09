@@ -72,6 +72,7 @@ Measured through the API of a lane on the same card, one slot, dflash2 drafter,
 | one drafted call | 510 ms | 326 ms with `-ctxcp 0` (1.56×) |
 | eight drafted calls | 4077 ms | 2550 ms with `-ctxcp 0` (1.60×) |
 | prefix reuse with `-ctxcp 0` | 1103 ms | against 245.9 ms with checkpoints; 4.5× worse |
+| pool ceiling per slot | 262144 | `n_ctx_train`; `-c 524288` loads, returns 262144, wastes 6.3 GiB |
 | concurrency, one slot | 1.01× | eight concurrent requests queue: slowest is 8.0× fastest |
 | best split with drafter | 4 streams, 1.82× | arithmetic on the law; a quarter of the context each |
 | eight real calls | 6186 ms | the three-term price says 2856 ms serial, so 2.2× optimistic |

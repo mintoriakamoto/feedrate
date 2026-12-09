@@ -486,6 +486,16 @@ peak at four streams — 274 tok/s, **1.82×** over one, at a quarter of the
 context each. That last figure is arithmetic on the law, not a measurement; the
 one slot is what blocked measuring it.
 
+**The pool has a ceiling, and it is the header, not the card.** By bytes,
+786 432 tokens of KV fit in 40 GiB. The server will not give them. `-c 524288`
+at one slot loads, answers health, and then caps the slot at the model's
+trained context: `the slot context (524288) exceeds the training context of the
+model (262144) - capping`, `/props` returns 262 144, and residency rises from
+27 787 to 34 231 MiB — **6.3 GiB of KV allocated for a pool nothing can
+address**. So `-np 8` does not divide a pool that could be enlarged; it divides
+the 262 144-token ceiling into 32 768-token shares, and a prompt above its share
+is an HTTP 400. The card has room; the weights do not.
+
 The last two rows are the paper missing a term. A served call pays prompt
 processing before it emits a token, and the three-term price has no prompt term.
 293 ms of prompt time for four new tokens on a cache hit, 495 ms for 29 new
