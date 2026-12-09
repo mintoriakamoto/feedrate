@@ -494,9 +494,11 @@ training context of the model (262144) - capping`, `/props` returns 262 144, and
 residency rises from 27 571 to 34 229 MiB — **6.5 GiB more on the card for no
 more context**. The cap is per slot, so it binds when one slot's share would
 exceed 262 144: at `-np 1` above 262 144, at `-np 2` above 524 288. Below that
-the pool can grow to the 786 432 tokens the card affords, which is 12 slots of
-64 k. What it cannot do is give a single request more than the model was
-trained on. The card has room; the weights do not.
+the pool can grow to the 786 432 tokens the header arithmetic affords, which is
+12 slots of 64 k — arithmetic on the GGUF header and the 40 GiB card, not a
+run; only the capping above was measured. What it cannot do is give a single
+request more than the model was trained on. The card has room; the weights do
+not.
 
 The last two rows are the paper missing a term. A served call pays prompt
 processing before it emits a token, and the three-term price has no prompt term.
@@ -527,10 +529,12 @@ The server prints a line when a phase finishes, so a phase is the gap that
 
 | segment | ms |
 |---|---:|
+| request start → restore print (tokenise, schedule) | 18.4 |
 | restore print → sampler print | 0.02 |
 | sampler print → **created checkpoint** print | **116.4** |
 | created → `sched_reserve` | 3.1 |
 | reserve → `prompt eval time` (four tokens plus the first sample) | 108.0 |
+| **sum** | **246.4** |
 
 The checkpoint is created at `pos_min = 38`, the identical position that was
 restored one millisecond earlier, at the identical size. On a fresh-prompt lane
