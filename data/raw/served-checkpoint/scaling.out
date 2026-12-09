@@ -1,40 +1,40 @@
 ### 4 MiB
 NVIDIA CMP 170HX, 4.0 MiB on one card
 path                   ms       GB/s  vs lane
-d2d                 0.006      675.2 20199.8x
-d2h_pinned          2.521        1.5    46.4x
-d2h_pageable        2.549        1.5    45.8x
-h2d_pinned          2.657        1.5    44.0x
-d2h_chunks          3.260        1.2    35.9x
+d2d                 0.006      731.4 20380.2x
+d2h_pinned          2.520        1.7    46.4x
+d2h_pageable        2.552        1.6    45.8x
+h2d_pinned          2.659        1.6    44.0x
+d2h_chunks          3.255        1.3    35.9x
 
 chunked: 96 pieces of 0.04 MiB, each followed by a sync
 ### 37 MiB
 NVIDIA CMP 170HX, 37.0 MiB on one card
 path                   ms       GB/s  vs lane
-d2d                 0.063      572.8  1852.7x
-d2h_pinned         23.168        1.6     5.0x
-d2h_pageable       23.301        1.6     5.0x
-h2d_pinned         24.557        1.5     4.8x
-d2h_chunks         26.308        1.4     4.4x
+d2d                 0.062      623.2  1877.1x
+d2h_pinned         23.167        1.7     5.0x
+d2h_pageable       23.293        1.7     5.0x
+h2d_pinned         24.400        1.6     4.8x
+d2h_chunks         23.931        1.6     4.9x
 
 chunked: 96 pieces of 0.39 MiB, each followed by a sync
 ### 150 MiB
 NVIDIA CMP 170HX, 149.6 MiB on one card
 path                   ms       GB/s  vs lane
-d2d                 0.519      281.5   225.2x
-d2h_pinned         93.638        1.6     1.2x
-d2h_pageable       93.958        1.6     1.2x
-h2d_pinned         98.614        1.5     1.2x
-d2h_chunks         95.117        1.5     1.2x
+d2d                 0.238      658.1   490.2x
+d2h_pinned         93.647        1.7     1.2x
+d2h_pageable       93.952        1.7     1.2x
+h2d_pinned         98.618        1.6     1.2x
+d2h_chunks         95.070        1.7     1.2x
 
 chunked: 96 pieces of 1.56 MiB, each followed by a sync
 ### 600 MiB
 NVIDIA CMP 170HX, 600.0 MiB on one card
 path                   ms       GB/s  vs lane
-d2d                 0.920      636.9   127.0x
-d2h_pinned        375.422        1.6     0.3x
-d2h_pageable      376.611        1.6     0.3x
-h2d_pinned        395.387        1.5     0.3x
-d2h_chunks        377.115        1.6     0.3x
+d2d                 0.920      683.7   127.0x
+d2h_pinned        375.410        1.7     0.3x
+d2h_pageable      376.597        1.7     0.3x
+h2d_pinned        395.389        1.6     0.3x
+d2h_chunks        388.932        1.6     0.3x
 
 chunked: 96 pieces of 6.25 MiB, each followed by a sync

@@ -2,8 +2,8 @@
  "lane": {
   "binary": "llama.cpp b12818 (build-b12488-ckpt)",
   "endpoint": "http://127.0.0.1:8082/v1/chat/completions",
-  "gpu": "CMP 170HX, 40960 MiB, 27.6 GiB resident",
-  "model": "qwen35 27.3 B, 4.98 bpw, 65 layers, 48 recurrent (SSM)"
+  "gpu": "CMP 170HX, 40960 MiB, 27 571 MiB resident at capture",
+  "model": "qwen35 architecture, 27.3 B at 4.98 bpw, 65 layers, 48 recurrent (SSM)"
  },
  "link": {
   "device": "0000:05:00.0",
@@ -13,13 +13,15 @@
   "current_speed": "5.0 GT/s",
   "current_width": 4,
   "device_max_width": 16,
-  "device_max_generation": 2,
   "port_max_width": 4,
   "root_port_max_width": 4,
   "root_port_max_speed": "32.0 GT/s",
-  "payload_gbps_at_current": 1.6,
+  "theoretical_gbps_at_current": 2.0,
+  "payload_gbps_at_current": 1.676,
+  "efficiency": 0.838,
   "board": "TUF GAMING B650E-PLUS WIFI",
-  "note": "the card is a Gen2 x16 endpoint behind a port wired x4, so the link is Gen2 x4 and this slot cannot be widened; moving the card to a x16 slot would reach 6.4 GB/s (Gen2 x16), taking the charge to about 29 ms"
+  "generation_note": "The link trains at 5.0 GT/s x4, which Gen1 x4 cannot carry (1.0 GB/s ceiling against 1.676 measured), yet sysfs max_link_speed reads 2.5 GT/s and nvidia-smi reports Device Max 1 while Max and Current say 2. The endpoint's capability registers are unreliable, so the x16 projection is a pair: 8.0 GB/s and 29.2 ms if the link repeats Gen2, 4.0 GB/s and 58.4 ms if the Gen1 register is real.",
+  "note": "the port is wired x4, so this slot cannot be widened; a x16 slot is the only hardware lever"
  },
  "probe": {
   "binary": "measurement/state_copy_probe.cu",
@@ -28,33 +30,82 @@
   "iterations": 30,
   "chunked_pieces": 96,
   "device": "NVIDIA CMP 170HX",
+  "units": "GB/s decimal: bytes / 1e9 / seconds",
   "paths": [
    {
     "name": "d2d",
-    "ms": 0.239,
-    "gbps": 612.3
+    "ms": 0.24,
+    "gbps": 655.1
    },
    {
     "name": "d2h_pinned",
     "ms": 93.634,
-    "gbps": 1.6
+    "gbps": 1.676
    },
    {
     "name": "d2h_pageable",
-    "ms": 93.958,
-    "gbps": 1.6
+    "ms": 93.99,
+    "gbps": 1.669
    },
    {
     "name": "h2d_pinned",
-    "ms": 98.617,
-    "gbps": 1.5
+    "ms": 98.642,
+    "gbps": 1.59
    },
    {
     "name": "d2h_chunks",
-    "ms": 95.036,
-    "gbps": 1.5
+    "ms": 94.786,
+    "gbps": 1.655
    }
-  ]
+  ],
+  "cuda_index": 0,
+  "device_note": "CUDA enumerates fastest-first, so CUDA device 0 is the CMP 170HX while nvidia-smi calls the same card index 1; the probe prints the name it selected, and argv[4] selects the CUDA index"
+ },
+ "repeatability": {
+  "command": "for i in 1 2 3 4 5; do ./state_copy_probe 150 20 96; done",
+  "log": "d2d-runs.out",
+  "d2d_ms": [
+   0.239,
+   0.239,
+   0.239,
+   0.239,
+   0.239
+  ],
+  "d2d_gbps": [
+   657.44,
+   657.3,
+   656.6,
+   656.46,
+   656.88
+  ],
+  "verdict": "device-to-device is stable to 0.4 % across five runs; the 0.519 ms first run in scaling.out was a cold allocation"
+ },
+ "scaling": {
+  "command": "./state_copy_probe {4,37,150,600} 20 96",
+  "log": "scaling.out",
+  "rows": [
+   {
+    "mib": 4,
+    "d2h_pinned_ms": 2.517,
+    "gbps": 1.67
+   },
+   {
+    "mib": 37,
+    "d2h_pinned_ms": 23.164,
+    "gbps": 1.67
+   },
+   {
+    "mib": 149.626,
+    "d2h_pinned_ms": 93.629,
+    "gbps": 1.68
+   },
+   {
+    "mib": 600,
+    "d2h_pinned_ms": 375.43,
+    "gbps": 1.68
+   }
+  ],
+  "verdict": "flat rate from 4 MiB to 600 MiB: the ceiling is the link, not the call shape"
  },
  "checkpoints": [
   {
@@ -62,15 +113,15 @@
    "pos_min": 38,
    "n_tokens": 39,
    "size_mib": 149.626,
-   "create_ms": 116.868,
-   "gbps": 1.342
+   "restore_to_create_ms": 116.445,
+   "gbps": 1.347
   },
   {
    "cache_ram_mib": 0,
    "pos_min": 29,
    "n_tokens": 30,
    "size_mib": 180.747,
-   "create_ms": 142.185,
+   "restore_to_create_ms": 142.185,
    "gbps": 1.333
   },
   {
@@ -78,14 +129,41 @@
    "pos_min": 1118,
    "n_tokens": 1119,
    "size_mib": 202.042,
-   "create_ms": 155.192,
+   "restore_to_create_ms": 155.192,
    "gbps": 1.365
   }
  ],
+ "restore_create": {
+  "what": "the window between the restore line and the create line for the same checkpoint, five consecutive requests, canonical lane",
+  "log": "restore-create.out",
+  "ms": [
+   116.892,
+   115.139,
+   117.341,
+   116.448,
+   116.407
+  ],
+  "median_ms": 116.445,
+  "spread_ms": 2.202,
+  "note": "the window contains the restore, four new tokens, and the save; it is an upper bound on the save alone, and the rate it implies is a floor"
+ },
+ "marginal": {
+  "what": "the charge is paid per checkpoint byte: two sizes, same four-token prompt, same restore+save path",
+  "short_mib": 180.747,
+  "long_mib": 202.042,
+  "delta_mib": 21.295,
+  "delta_bytes_mb": 22.351,
+  "short_prompt_ms": 293.34,
+  "long_warm_prompt_ms": 322.98,
+  "delta_ms": 29.64,
+  "one_way_gbps": 0.754,
+  "two_way_gbps": 1.51,
+  "note": "21.3 MiB more checkpoint costs 29.6 ms more prompt: 1.51 GB/s if the prompt both restores and saves. That is the measured link rate (1.68 GB/s) within 10 %."
+ },
  "cache_ram_0": {
   "short_prompt_ms": [
-   292.6,
-   294.0
+   292.64,
+   294.04
   ],
   "long_cold_ms": 1573.68,
   "long_warm_ms": 322.98,
@@ -94,42 +172,26 @@
   "verdict": "the checkpoint survives, the prompt cache does not"
  },
  "arithmetic": {
-  "law": "charge_ms = size_mib / 1.35 GB/s",
+  "checkpoint_mb_at_149_626_mib": 156.894,
   "rate_gbps": 1.347,
-  "rate_spread_gbps": 0.02,
+  "rate_spread_gbps": 0.032,
   "raw_copy_ms_at_149_626_mib": 93.634,
-  "server_overhead_ratio": 1.248,
-  "device_copy_ms": 0.239,
-  "device_vs_host": 392.0,
+  "server_overhead_ratio": 1.244,
+  "device_copy_ms": 0.24,
+  "device_vs_host": 390.1,
   "charge_ms_at_x8": 58.4,
-  "charge_ms_at_x16": 29.2,
-  "note": "x8 and x16 are arithmetic on a wider slot; this port is wired x4, and the card is Gen2, so the reachable ceiling on a x16 slot is 6.4 GB/s"
+  "charge_ms_at_x16_gen2": 29.2,
+  "charge_ms_at_x16_gen1": 58.4,
+  "note": "the charge scales inversely with link bandwidth: half the lanes or half the rate doubles it, so x8 Gen2 and x16 Gen1 are both 58.4 ms",
+  "checkpoint_ms": 116.445,
+  "of_raw_copy": 0.804
  },
- "scaling": {
-  "command": "./state_copy_probe {4,37,150,600} 20 96",
-  "log": "scaling.out",
-  "rows": [
-   {
-    "mib": 4,
-    "d2h_pinned_ms": 2.521,
-    "gbps": 1.5
-   },
-   {
-    "mib": 37,
-    "d2h_pinned_ms": 23.168,
-    "gbps": 1.6
-   },
-   {
-    "mib": 149.626,
-    "d2h_pinned_ms": 93.638,
-    "gbps": 1.6
-   },
-   {
-    "mib": 600,
-    "d2h_pinned_ms": 375.422,
-    "gbps": 1.6
-   }
-  ],
-  "verdict": "flat rate across 150x of buffer: the ceiling is the link, not the call shape"
+ "small_buffer": {
+  "command": "./state_copy_probe 4 20 96",
+  "log": "small.out",
+  "d2h_pinned_ms": 2.52,
+  "d2h_chunks_ms": 3.258,
+  "penalty": 0.293,
+  "note": "at 4 MiB, 96 pieces with a sync each cost 29 % more than one pinned move; the agreement at 150 MiB and above is where the link, not the chunking, is the ceiling"
  }
 }

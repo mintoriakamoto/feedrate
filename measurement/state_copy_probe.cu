@@ -103,7 +103,8 @@ int main(int argc, char** argv) {
     int iterations = argc > 2 ? std::atoi(argv[2]) : 20;
     int pieces = argc > 3 ? std::atoi(argv[3]) : 96;
 
-    int device = 0;
+    // Fourth argument selects the device when more than one is visible.
+    int device = argc > 4 ? std::atoi(argv[4]) : 0;
     cudaDeviceProp prop;
     ck("get", cudaGetDeviceProperties(&prop, device));
     ck("set", cudaSetDevice(device));
@@ -131,7 +132,8 @@ int main(int argc, char** argv) {
     one up_pair = {dev_a, host_pinned, bytes};
     many chunked = {host_pinned, dev_a, chunk, pieces};
 
-    double gib = (double)bytes / (1024.0 * 1024.0 * 1024.0);
+    // Decimal GB/s, so the column is what it says.  (MiB/s is not GB/s.)
+    double gigabyte = (double)bytes / 1.0e9;
     struct { const char* name; float ms; } rows[5];
 
     rows[0] = {"d2d", time_ms(d2d, &d2d_pair, iterations)};
@@ -145,8 +147,8 @@ int main(int argc, char** argv) {
     std::printf("%-14s %10s %10s %8s\n", "path", "ms", "GB/s", "vs lane");
     const double lane_ms = 116.868;
     for (int i = 0; i < 5; ++i) {
-        double gbps = gib / (rows[i].ms / 1000.0);
-        std::printf("%-14s %10.3f %10.1f %7.1fx\n", rows[i].name, rows[i].ms,
+        double gbps = gigabyte / (rows[i].ms / 1000.0);
+        std::printf("%-14s %10.3f %10.2f %7.1fx\n", rows[i].name, rows[i].ms,
                     gbps, lane_ms / rows[i].ms);
     }
     std::printf("\nchunked: %d pieces of %.2f MiB, each followed by a sync\n",

@@ -19,21 +19,28 @@
   "error_fraction": 0.0075
  },
  "bus": {
-  "device_copy_ms": 0.239,
-  "device_gbps": 612.3,
+  "device_copy_ms": 0.24,
+  "device_gbps": 655.1,
   "host_copy_ms": 93.634,
-  "host_gbps": 1.6,
-  "law": "charge_ms = size_mib / 1.35 GB/s",
+  "host_gbps": 1.676,
+  "checkpoint_ms": 116.445,
   "checkpoint_gbps": 1.347,
+  "overhead_vs_raw": 1.244,
+  "of_raw_copy": 0.804,
   "at_x8_ms": 58.4,
   "at_x16_ms": 29.2,
+  "at_x16_gen1_ms": 58.4,
   "link_width": 4,
   "device_max_width": 16,
-  "root_port_max_width": 4,
+  "port_max_width": 4,
+  "link_current": "5.0 GT/s",
+  "link_gbps": 1.676,
+  "link_efficiency": 0.838,
+  "units": "GB/s decimal: bytes / 1e9 / seconds",
   "cache_ram_0": {
    "short_prompt_ms": [
-    292.6,
-    294.0
+    292.64,
+    294.04
    ],
    "long_cold_ms": 1573.68,
    "long_warm_ms": 322.98,
@@ -41,14 +48,15 @@
    "log": "cache-ram-0.log",
    "verdict": "the checkpoint survives, the prompt cache does not"
   },
-  "scaling_gbps_min": 1.5,
-  "scaling_gbps_max": 1.6,
+  "scaling_gbps_min": 1.67,
+  "scaling_gbps_max": 1.68,
   "scaling_sizes": 4,
   "scaling_ratio_600_over_150": 4.01,
-  "device_over_host": 391.8,
-  "of_link": 0.84,
-  "overhead_vs_raw": 1.248,
-  "checkpoint_ms": 116.868,
+  "device_spread_ms": 0.0,
+  "restore_create_median_ms": 116.445,
+  "restore_create_spread_ms": 2.202,
+  "marginal_gbps": 1.51,
+  "device_over_host": 390.1,
   "law_worst_error_fraction": 0.0135
  },
  "ctxcp": [

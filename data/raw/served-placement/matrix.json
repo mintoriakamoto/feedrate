@@ -279,10 +279,13 @@
   "health": 200,
   "props_n_ctx": 262144,
   "trained_context": 262144,
-  "resident_mib_at_request": 34231,
-  "resident_mib_at_canonical": 27787,
-  "wasted_gb": 6.3,
+  "resident_mib_at_request": 34229,
+  "resident_mib_at_canonical": 27571,
+  "wasted_gb": 6.5,
   "log": "pool-524288.log",
-  "command": "llama-server ... -c 524288 -np 1 ... ; curl /props ; nvidia-smi"
+  "command": "ops/work/pool-ceiling-20261208/probe.sh 524288: stop lab-lane, -c 524288 -np 1, curl /props, nvidia-smi",
+  "residency_log": "pool-524288.out",
+  "note": "the capping line is 5 us before init at n_ctx_slot=262144, so the extra residency is not a live 524288-token KV pool; it is memory the larger -c costs and nothing can address",
+  "wasted_mib": 6658
  }
 }

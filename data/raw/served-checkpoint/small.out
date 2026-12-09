@@ -1,0 +1,9 @@
+NVIDIA CMP 170HX, 4.0 MiB on one card
+path                   ms       GB/s  vs lane
+d2d                 0.006     724.96 20199.8x
+d2h_pinned          2.520       1.66    46.4x
+d2h_pageable        2.546       1.65    45.9x
+h2d_pinned          2.659       1.58    44.0x
+d2h_chunks          3.258       1.29    35.9x
+
+chunked: 96 pieces of 0.04 MiB, each followed by a sync

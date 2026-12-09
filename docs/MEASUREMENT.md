@@ -174,7 +174,7 @@ The lines to expect, in order, are `restored context checkpoint`,
 `init sampler`, `superseded`/`created context checkpoint`, `reserve took`, and
 `prompt eval time`. The server prints a line when a phase *finishes*, so a
 phase is the gap that ends at its line. Reading the gap that starts there
-moves the 116.9 ms copy one phase later and reports 3 ms.
+moves the 116.4 ms copy one phase later and reports 3 ms.
 
 Then walk the flag, restarting the lane into each value:
 
@@ -191,35 +191,46 @@ so a median of the three describes neither.
 
 ## 6b. Where the copy goes
 
-The 1.34 GB/s in the trace is the rate of a *transfer*, not of a kernel. The
+The 1.35 GB/s in the trace is the rate of a *transfer*, not of a kernel. The
 same buffer moved five ways separates the two:
 
 ```sh
 nvcc -O3 -arch=sm_80 -o state_copy_probe measurement/state_copy_probe.cu
-./state_copy_probe 150 30 96
+./state_copy_probe 150 30 96            # device 0
+./state_copy_probe 150 30 96 1          # device index 1
 ```
 
-The probe prints the card it selected. It takes a device index as its fourth
-argument when more than one is visible. `150` means the named 149.626 MiB
-checkpoint size, `30` iterations, `96` pieces for the last row. Device-to-device
-is 0.239 ms; device-to-host is 93.6 ms whether the host buffer is page-locked,
-pageable, or cut into 96 synced pieces, which is what makes the link rather
-than the buffer the explanation. Run it at 4, 37, 150 and 600 MiB and the host
-rate stays at 1.5–1.6 GB/s with time linear in size, so neither allocation nor
-call shape is the ceiling.
+Arguments are size, iterations, pieces, and an optional device index; `150`
+means the named 149.626 MiB checkpoint size. The probe prints the card it
+selected, which matters when two are visible: CUDA enumerates fastest-first, so
+CUDA device 0 is the CMP 170HX while `nvidia-smi` calls that card index 1. Device-to-device is 0.239 ms
+(655 GB/s, stable to 0.4 % over five runs); device-to-host is 93.6 ms
+(1.68 GB/s) at 150 MiB whether the host buffer is page-locked, pageable, or cut
+into 96 synced pieces. Small buffers are where chunking shows — 4 MiB takes
+2.52 ms pinned against 3.26 ms in 96 pieces, 29 % more (`small.out`) — so quote
+the agreement at the checkpoint's size, not below it. Run it at 4, 37, 150 and 600 MiB and the host
+rate stays at 1.67–1.68 GB/s with time linear in size, so neither allocation
+nor call shape is the ceiling. All of it is decimal GB/s, bytes over 1e9.
 
 The link itself:
 
 ```sh
 nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max --format=csv
 for d in 0000:05:00.0 0000:04:00.0; do
-  echo "$d $(cat /sys/bus/pci/devices/$d/current_link_speed) x$(cat /sys/bus/pci/devices/$d/current_link_width) of $(cat /sys/bus/pci/devices/$d/max_link_width)"
+  echo "$d speed=$(cat /sys/bus/pci/devices/$d/current_link_speed) \
+x$(cat /sys/bus/pci/devices/$d/current_link_width) \
+max_speed=$(cat /sys/bus/pci/devices/$d/max_link_speed) \
+max_width=$(cat /sys/bus/pci/devices/$d/max_link_width)"
 done
 ```
 
 Here that prints Gen2 x4 current, the card's own maximum x16, and the port's
-maximum x4: the card is a Gen2 x16 endpoint in a slot wired for four lanes, so
-this slot cannot be widened. The `-c 524288` pool probe and the
+maximum x4: an x16 card in a slot wired for four lanes, so this slot cannot be
+widened. Read `max_link_speed` too, because it disagrees: the endpoint advertises
+2.5 GT/s (Gen1) while the link trains at 5.0 GT/s (Gen2), and `nvidia-smi`
+reports `Device Max 1` beside `Max 2`. A Gen1 x4 link cannot carry the measured
+1.68 GB/s, so the current figure is the trustworthy one and the x16 projection
+is quoted both ways. The `-c 524288` pool probe and the
 `--cache-ram 0` run use the same lane with one flag changed; their logs are
 `pool-524288.log` and `cache-ram-0.log`.
 
@@ -227,7 +238,7 @@ this slot cannot be widened. The `-c 524288` pool probe and the
 ## 7. What the analysis then checks
 
 ```sh
-python3 src/reproduce.py --check     # every quoted number, with tolerances
+python3 src/reproduce.py --check     # 56 checks, every quoted number, with tolerances
 python3 -m unittest discover -s tests -v
 ```
 

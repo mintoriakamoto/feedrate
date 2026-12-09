@@ -186,11 +186,12 @@ def pool_ceiling(matrix: dict) -> dict:
     """The pool ceiling: the trained context, not the card.
 
     `kv_budget` is arithmetic on the GGUF header, and by bytes 786432 tokens of
-    KV fit.  `pool_probe` is the measurement that overrules it.  `-c 524288`
-    with one slot loads, then the server caps the slot at `n_ctx_train` and
-    gives back 262144, having allocated KV for the whole 524288.  The card is
-    not the limit, the trained context is, and a pool above it is paid for and
-    unusable.
+    KV fit.  `pool_probe` is the measurement that overrules it for one slot.
+    `-c 524288` loads, the server caps the slot at `n_ctx_train` and answers
+    `/props` with 262144, and the card holds about 6.5 GiB more than the
+    canonical lane while serving no more context.  The cap is per slot: at
+    np8 the total pool is affordable above 262144, so the trained context
+    binds only where one slot's share would exceed it.
     """
     budget = matrix["kv_budget"]
     feasible = [(int(pool), row) for pool, row in budget["by_pool"].items()
@@ -206,8 +207,9 @@ def pool_ceiling(matrix: dict) -> dict:
         "arithmetic_largest_pool": largest_pool,
         "arithmetic_resident_gb": feasible[-1][1]["resident_gb"]
         if feasible else None,
-        "slots_at_64k": (probe.get("trained_context") or 0) // 65536
-        if probe else None,
+        # A 64k slot is affordable from the total pool, not from a per-slot
+        # cap; the cap limits how large one slot may be.
+        "slots_at_64k": largest_pool // 65536 if largest_pool else None,
         "note": ("full KV on %d of %d layers, %d bytes per token; the ceiling "
                  "is n_ctx_train, because a larger -c is capped per slot"
                  % (budget["full_attention_layers"], budget["total_layers"],

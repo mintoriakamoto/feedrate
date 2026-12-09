@@ -536,18 +536,23 @@ class ServedPlacementContract(unittest.TestCase):
         self.assertEqual(starved.get("np8-plain"), 32768)
         ceiling = self.summary["pool_ceiling"]
         self.assertEqual(ceiling["per_slot_cap"], 262144)
-        self.assertGreaterEqual(ceiling["slots_at_64k"], 4)
+        self.assertEqual(ceiling["slots_at_64k"], 12)
 
     def test_a_pool_above_the_trained_context_is_capped_and_wasted(self):
-        # Measured, not projected: -c 524288 at np1 loads, the server caps the
-        # slot at n_ctx_train, and the KV for the whole request is allocated
-        # anyway.  Arithmetic on the GGUF header said 786432 tokens fit.
+        # Measured, not projected: -c 524288 at np1 loads and answers health,
+        # the server caps the slot at n_ctx_train before it initialises, and
+        # the card holds 6.5 GiB more than the canonical lane while serving no
+        # more context.  Arithmetic on the GGUF header said 786432 tokens fit.
         ceiling = self.summary["pool_ceiling"]
         self.assertTrue(ceiling["capped"])
-        self.assertEqual(ceiling["measured"]["requested_ctx"], 524288)
-        self.assertLess(ceiling["per_slot_cap"],
-                        ceiling["measured"]["requested_ctx"])
-        self.assertGreater(ceiling["wasted_gb"], 5.0)
+        measured = ceiling["measured"]
+        self.assertEqual(measured["requested_ctx"], 524288)
+        self.assertEqual(measured["props_n_ctx"], measured["trained_context"])
+        self.assertLess(ceiling["per_slot_cap"], measured["requested_ctx"])
+        # -c 524288 is 2x the canonical -c, and costs 6 658 MiB of residency.
+        self.assertEqual(measured["resident_mib_at_request"]
+                         - measured["resident_mib_at_canonical"], 6658)
+        self.assertAlmostEqual(ceiling["wasted_gb"], 6.5, delta=0.1)
         self.assertGreaterEqual(ceiling["arithmetic_largest_pool"], 524288)
 
     def test_the_tool_call_table_names_a_winner(self):
@@ -597,7 +602,7 @@ class ServedCheckpointContract(unittest.TestCase):
 
     def test_the_checkpoint_is_half_the_prompt_eval_window(self):
         phase = self.summary["checkpoint"]
-        self.assertAlmostEqual(phase["create_ms"], 116.9, delta=6.0)
+        self.assertAlmostEqual(phase["create_ms"], 116.868, delta=0.01)
         self.assertGreater(phase["create_share"], 0.42)
         self.assertLess(phase["create_share"], 0.52)
         # Four and a half benchmark passes spent before the decode starts.
@@ -613,29 +618,34 @@ class ServedCheckpointContract(unittest.TestCase):
         # 1.3 GB/s is not a slow kernel, it is a host link. The number alone
         # cannot tell the two apart; the probe does, in the tests below.
         rate = self.summary["checkpoint"]["copy_gbps"]
-        self.assertGreater(rate, 0.8)
-        self.assertLess(rate, 5.0)
+        self.assertAlmostEqual(rate, 1.347, delta=0.05)
 
     def test_the_device_moves_the_same_buffer_far_faster_than_the_link(self):
         bus = self.summary["bus"]
-        self.assertGreater(bus["device_gbps"], 300.0)
-        self.assertLess(bus["host_gbps"], 2.5)
-        self.assertGreater(bus["device_over_host"], 200.0)
+        # Decimal GB/s: 655 and 1.68.  In GiB/s they would read 612 and 1.6,
+        # and the two units cannot be compared in a ratio.
+        self.assertGreater(bus["device_gbps"], 600.0)
+        self.assertLess(bus["device_gbps"], 700.0)
+        self.assertGreater(bus["host_gbps"], 1.60)
+        self.assertLess(bus["host_gbps"], 1.75)
+        self.assertAlmostEqual(bus["device_over_host"], 390.1, delta=5.0)
 
-    def test_the_checkpoint_runs_at_the_link_rate(self):
-        # The save is 84 % of a raw host copy, so what the charge buys is the
-        # bus, not bookkeeping, and not the model.
+    def test_the_checkpoint_pays_a_raw_host_copy_plus_a_quarter(self):
+        # 80.4 % of a raw copy, i.e. 1.244x it.  The window is a restore, four
+        # tokens and a save, so this is a floor on the rate, not a ceiling.
         bus = self.summary["bus"]
-        self.assertGreater(bus["of_link"], 0.75)
-        self.assertLess(bus["of_link"], 1.05)
-        self.assertLess(bus["overhead_vs_raw"], 1.4)
+        self.assertAlmostEqual(100.0 * bus["of_raw_copy"], 80.4, delta=1.5)
+        self.assertAlmostEqual(bus["overhead_vs_raw"], 1.244, delta=0.02)
 
     def test_one_rate_predicts_every_checkpoint_size(self):
         # Three sizes, three charge times, one divisor. If the law were fitted
         # to the 149.6 MiB case, the 202.0 MiB case would expose it.
         bus = self.summary["bus"]
-        self.assertAlmostEqual(bus["checkpoint_gbps"], 1.35, delta=0.05)
-        self.assertLess(bus["law_worst_error_fraction"], 0.03)
+        self.assertAlmostEqual(bus["checkpoint_gbps"], 1.347, delta=0.01)
+        # The claimed tolerance is 2 %, so the test must be tighter.
+        self.assertLess(bus["law_worst_error_fraction"], 0.015)
+        # The independent test: grow the checkpoint and time the delta.
+        self.assertAlmostEqual(bus["marginal_gbps"], 1.51, delta=0.08)
 
     def test_the_link_is_narrower_than_the_card_supports(self):
         # The card is a Gen2 x16 endpoint; the port is wired x4, so the link
@@ -643,10 +653,22 @@ class ServedCheckpointContract(unittest.TestCase):
         bus = self.summary["bus"]
         self.assertEqual(bus["link_width"], 4)
         self.assertEqual(bus["device_max_width"], 16)
-        self.assertEqual(bus["root_port_max_width"], 4)
-        self.assertAlmostEqual(bus["at_x16_ms"], 29.2, delta=1.5)
-        # x16 is still 2x short of the device copy, because the card is Gen2.
+        self.assertEqual(bus["port_max_width"], 4)
+        self.assertAlmostEqual(bus["at_x16_ms"], 29.2, delta=0.6)
+        # Half the lanes or half the rate: x8 Gen2 = x16 Gen1 = 58.4 ms.
+        self.assertAlmostEqual(bus["at_x16_gen1_ms"], 58.4, delta=1.2)
+        self.assertEqual(bus["at_x8_ms"], bus["at_x16_gen1_ms"])
+        # Even widened, the link is orders below the device.
         self.assertGreater(bus["at_x16_ms"], bus["device_copy_ms"] * 100.0)
+
+    def test_the_device_copy_is_repeatable(self):
+        # The first run of a cold allocation can be 2x slower; five warm runs
+        # must not be.
+        bus = self.summary["bus"]
+        self.assertLess(bus["device_spread_ms"], 0.005)
+        self.assertLess(bus["restore_create_spread_ms"], 3.0)
+        self.assertAlmostEqual(bus["restore_create_median_ms"], 116.445,
+                               delta=0.5)
 
     def test_the_link_rate_is_flat_across_buffer_sizes(self):
         # 4 MiB to 600 MiB, a 150x range: if the cost were allocation or the

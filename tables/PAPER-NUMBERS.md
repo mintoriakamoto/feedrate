@@ -48,11 +48,14 @@ the value and the raw file it reads, so a moved number is traceable.
 | 148.5 | MiB | recurrent state computed from the header | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
 | 161 | ms | saved per short request by `-ctxcp 0` | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
 | 4.49 | x | cost of `-ctxcp 0` on a repeated long prompt | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
-| 0.239 | ms | the same buffer, device to device | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 0.24 | ms | the same buffer, device to device | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
 | 93.634 | ms | the same buffer, device to host | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
-| 391.8 | x | device copy against host copy | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
-| 84 | percent | checkpoint as a share of the link's rate | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
-| 29.2 | ms | the same charge in a x16 slot | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 390.1 | x | device copy against host copy | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 80.4 | percent | checkpoint charge against a raw host copy | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 1.51 | GB/s | marginal rate as the checkpoint grows | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 655.1 | GB/s | the same buffer, device to device, decimal | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 29.2 | ms | the same charge in a x16 Gen2 slot | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
+| 58.4 | ms | the same charge if the endpoint is Gen1 x16 | `src/served_checkpoint.py` | `data/raw/served-checkpoint/bus.json` |
 | 509.7 | ms | one drafted call, checkpoints on | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
 | 325.7 | ms | one drafted call, checkpoints off | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |
 | 4077 | ms | eight drafted calls, checkpoints on | `src/served_checkpoint.py` | `data/raw/served-checkpoint/capture.json` |

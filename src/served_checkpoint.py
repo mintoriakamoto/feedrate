@@ -23,13 +23,14 @@ One capture in `data/raw/served-checkpoint/`:
 
 Seven findings, all arithmetic on those files:
 
-  1. The checkpoint phase costs about 117 ms of a 246 ms prompt eval, and it
+  1. The checkpoint phase costs about 116 ms of a 246 ms prompt eval, and it
      copies a buffer whose size matches 48 recurrent layers at f32.
   2. The copy leaves the device.  The same buffer moves device-to-device in
-     0.239 ms (612 GB/s) and device-to-host in 93.6 ms (1.6 GB/s), and the
+     0.239 ms (655 GB/s) and device-to-host in 93.6 ms (1.68 GB/s), and the
      checkpoint's three sizes all divide by the second rate: 149.6, 180.7 and
-     202.0 MiB took 116.9, 142.2 and 155.2 ms.  The cost is the host link at
-     its full speed, not the copy.
+     202.0 MiB took 116.4, 142.2 and 155.2 ms, 80 % of a raw copy.  Growing the
+     checkpoint by 21.3 MiB adds 29.6 ms to the prompt, 1.51 GB/s, so the bytes
+     price the charge.  The cost is the host link, not the copy.
   3. The checkpoint is created at the position it was just restored from, so on
      a fresh-prompt lane it is a duplicate that the next request discards.
   4. `-ctxcp 0` removes the charge entirely: 246 ms becomes 81 ms, and the
@@ -40,10 +41,9 @@ Seven findings, all arithmetic on those files:
   6. On the drafted one-slot lane an agent actually calls, the same flag takes
      a call from 510 ms to 326 ms and eight calls from 4077 ms to 2550 ms,
      with acceptance and predicted tokens unchanged.
-  7. The link is PCIe 2.0 x4: the card is a Gen2 x16 endpoint, but the slot it
-     sits in is wired x4, so this slot cannot be widened.  In a x16 slot the
-     card would reach 6.4 GB/s and the charge would fall from 116.9 ms to
-     29.2 ms without giving up a byte of prefix reuse.
+  7. The link is PCIe 2.0 x4: an x16 card in a port wired x4, so this slot
+     cannot be widened.  A x16 Gen2 slot would take the charge from 116 ms to
+     29.2 ms, a Gen1 x16 to 58.4 ms, without giving up a byte of prefix reuse.
 
 Usage
 -----
@@ -326,18 +326,21 @@ def canonical_effect(capture: dict) -> dict:
 
 
 def bus_bound(bus: dict) -> dict:
-    """The checkpoint priced against the same buffer moved well.
+    """The checkpoint priced against the same bytes moved well.
 
-    The 117 ms is not a slow copy.  The same 149.626 MiB moves
-    device-to-device in 0.239 ms (612 GB/s) and device-to-host in 93.6 ms
-    (1.6 GB/s), and all three checkpoint sizes divide by the second rate:
-    149.6, 180.7 and 202.0 MiB took 116.9, 142.2 and 155.2 ms.  The checkpoint
-    leaves the device, and it leaves at the link's full speed.
+    The charge is not a slow copy.  The same 149.626 MiB moves
+    device-to-device in 0.239 ms (655 GB/s) and device-to-host in 93.6 ms
+    (1.68 GB/s).  A raw copy is the floor; the server's window between one
+    restore and the next create is 116.4 ms, so it pays 1.24x the floor.
 
-    The link is PCIe 2.0 x4: the card is a Gen2 x16 endpoint, but the port it
-    sits in is wired x4, so this slot cannot be widened.  On a x16 slot the
-    card would reach 6.4 GB/s and the same charge would be 29.2 ms.  Comparing
-    it to HBM was measuring the wrong wire; the wire is the host link.
+    Two independent measurements say the bytes are host-link bytes.  Three
+    checkpoint sizes divide by one rate (149.6, 180.7 and 202.0 MiB in 116.4,
+    142.2 and 155.2 ms), and raising the checkpoint by 21.3 MiB raises the
+    charge by 29.6 ms -- 1.51 GB/s if the prompt both restores and saves.
+
+    The link is PCIe 2.0 x4: an x16 card in a port wired x4, so this slot
+    cannot be widened.  On x16 the charge halves twice, to 29.2 ms; on a link
+    that trains at Gen1 it halves once, to 58.4 ms.  HBM was the wrong wire.
     """
     if not bus:
         return {}
@@ -352,13 +355,20 @@ def bus_bound(bus: dict) -> dict:
         "device_gbps": device.get("gbps"),
         "host_copy_ms": host.get("ms"),
         "host_gbps": host.get("gbps"),
-        "law": arith.get("law"),
+        "checkpoint_ms": arith.get("checkpoint_ms"),
         "checkpoint_gbps": arith.get("rate_gbps"),
+        "overhead_vs_raw": arith.get("server_overhead_ratio"),
+        "of_raw_copy": arith.get("of_raw_copy"),
         "at_x8_ms": arith.get("charge_ms_at_x8"),
-        "at_x16_ms": arith.get("charge_ms_at_x16"),
+        "at_x16_ms": arith.get("charge_ms_at_x16_gen2"),
+        "at_x16_gen1_ms": arith.get("charge_ms_at_x16_gen1"),
         "link_width": link.get("current_width"),
         "device_max_width": link.get("device_max_width"),
-        "root_port_max_width": link.get("root_port_max_width"),
+        "port_max_width": link.get("port_max_width"),
+        "link_current": link.get("current_speed"),
+        "link_gbps": link.get("payload_gbps_at_current"),
+        "link_efficiency": link.get("efficiency"),
+        "units": probe.get("units"),
         "cache_ram_0": bus.get("cache_ram_0"),
     }
     scaling = bus.get("scaling") or {}
@@ -373,23 +383,29 @@ def bus_bound(bus: dict) -> dict:
             # 600 MiB is four times the checkpoint; linear time is four times.
             out["scaling_ratio_600_over_150"] = round(
                 big[0]["d2h_pinned_ms"] / small[0]["d2h_pinned_ms"], 2)
+    rep = bus.get("repeatability") or {}
+    if rep.get("d2d_ms"):
+        out["device_spread_ms"] = round(max(rep["d2d_ms"]) - min(rep["d2d_ms"]), 3)
+    rc = bus.get("restore_create") or {}
+    if rc.get("ms"):
+        out["restore_create_median_ms"] = rc["median_ms"]
+        out["restore_create_spread_ms"] = rc["spread_ms"]
+    marg = bus.get("marginal") or {}
+    if marg.get("two_way_gbps"):
+        out["marginal_gbps"] = marg["two_way_gbps"]
     if device.get("ms") and host.get("ms"):
         out["device_over_host"] = round(host["ms"] / device["ms"], 1)
-    if arith.get("rate_gbps") and host.get("gbps"):
-        out["of_link"] = round(arith["rate_gbps"] / host["gbps"], 2)
-    if arith.get("server_overhead_ratio"):
-        out["overhead_vs_raw"] = arith["server_overhead_ratio"]
-    for row in bus.get("checkpoints") or []:
-        if row.get("size_mib") == 149.626:
-            out["checkpoint_ms"] = row.get("create_ms")
     # The law is fitted on one size and has to predict the other two.
     rate = arith.get("rate_gbps")
     misses = []
     for row in bus.get("checkpoints") or []:
-        if not rate or not row.get("size_mib") or not row.get("create_ms"):
+        if not rate or not row.get("size_mib"):
+            continue
+        taken = row.get("restore_to_create_ms")
+        if not taken:
             continue
         predicted = row["size_mib"] * 1.048576 / rate
-        misses.append(abs(row["create_ms"] - predicted) / row["create_ms"])
+        misses.append(abs(taken - predicted) / taken)
     if misses:
         out["law_worst_error_fraction"] = round(max(misses), 4)
     return out
@@ -450,22 +466,26 @@ def main() -> int:
         print("  device -> device    %6.3f ms  %6.1f GB/s  %s"
               % (bus["device_copy_ms"], bus["device_gbps"],
                  "(the card)"))
-        print("  device -> host      %6.3f ms  %6.1f GB/s  %s"
+        print("  device -> host      %6.3f ms  %6.2f GB/s  %s"
               % (bus["host_copy_ms"], bus["host_gbps"],
                  "(%.0fx slower)" % bus["device_over_host"]))
-        print("  the checkpoint      %6.1f ms  %6.2f GB/s  = %.0f %% of the"
-              " link, %.2fx the raw copy"
+        print("  the checkpoint      %6.1f ms  %6.2f GB/s  = %.0f %% of a"
+              " raw copy, %.2fx it"
               % (bus["checkpoint_ms"], bus["checkpoint_gbps"],
-                 100.0 * bus["of_link"], bus["overhead_vs_raw"]))
-        print("  law                 %s, worst miss %.1f %%"
-              % (bus["law"], 100.0 * bus["law_worst_error_fraction"]))
-        print("  link                x%d of an x%d card in an x%d port"
-              " (Gen2): a x16 slot gives 6.4 GB/s and %.1f ms"
-              % (bus["link_width"], bus["device_max_width"],
-                 bus["root_port_max_width"], bus["at_x16_ms"]))
+                 100.0 * bus["of_raw_copy"], bus["overhead_vs_raw"]))
+        print("  law                 charge = size / %.3f GB/s, worst miss"
+              " %.1f %%; marginal %+.1f MiB costs %.1f ms = %.2f GB/s"
+              % (bus["checkpoint_gbps"],
+                 100.0 * bus["law_worst_error_fraction"],
+                 21.295, 29.64, bus["marginal_gbps"]))
+        print("  link                %s x%d, an x%d card in an x%d port:"
+              " x16 gives %.1f ms, Gen1 x16 %.1f ms"
+              % (bus["link_current"], bus["link_width"],
+                 bus["device_max_width"], bus["port_max_width"],
+                 bus["at_x16_ms"], bus["at_x16_gen1_ms"]))
         if bus.get("scaling_sizes"):
             print("  size                %d buffers from 4 to 600 MiB stay at"
-                  " %.1f-%.1f GB/s; 4x the size is %.1fx the time"
+                  " %.2f-%.2f GB/s; 4x the size is %.1fx the time"
                   % (bus["scaling_sizes"], bus["scaling_gbps_min"],
                      bus["scaling_gbps_max"],
                      bus["scaling_ratio_600_over_150"]))

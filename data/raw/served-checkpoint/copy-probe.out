@@ -1,10 +1,10 @@
-# state_copy_probe 150 30 96  (2026-12-08, lane resident, 27 573 MiB of 40 960)
+# state_copy_probe 150 30 96  (2026-12-08, lane resident, 27 571 MiB of 40 960)
 NVIDIA CMP 170HX, 149.6 MiB on one card
 path                   ms       GB/s  vs lane
-d2d                 0.239      612.3   489.8x
-d2h_pinned         93.634        1.6     1.2x
-d2h_pageable       93.958        1.6     1.2x
-h2d_pinned         98.617        1.5     1.2x
-d2h_chunks         95.036        1.5     1.2x
+d2d                 0.239      656.9   489.3x
+d2h_pinned         93.638        1.7     1.2x
+d2h_pageable       93.959        1.7     1.2x
+h2d_pinned         98.616        1.6     1.2x
+d2h_chunks         95.038        1.7     1.2x
 
 chunked: 96 pieces of 1.56 MiB, each followed by a sync

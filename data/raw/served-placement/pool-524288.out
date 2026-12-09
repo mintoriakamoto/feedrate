@@ -1,0 +1,4 @@
+ctx=524288 pid=128424 health=200
+props n_ctx=262144 total_slots=1
+0, 123 MiB, 12288 MiB
+1, 34229 MiB, 40960 MiB

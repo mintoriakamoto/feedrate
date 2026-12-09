@@ -1,8 +1,23 @@
+0.21.667.377 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 262144, kv_unified = 'false'
 0.21.770.711 I srv    load_model: prompt cache is disabled - use `--cache-ram N` to enable it
+0.24.249.316 I slot   operator(): id  0 | task 0 | new prompt, n_ctx_slot = 262144, n_keep = 0, task.n_tokens = 43
 0.24.820.268 I slot create_check: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 29, pos_max = 29, n_tokens = 30, size = 180.747 MiB)
+0.25.009.470 I slot create_check: id  0 | task 0 | created context checkpoint 2 of 32 (pos_min = 38, pos_max = 38, n_tokens = 39, size = 180.923 MiB)
+0.25.171.502 I slot print_timing: id  0 | task 0 | prompt eval time =     805.96 ms /    43 tokens (   18.74 ms per token,    53.35 tokens per second)
+0.25.217.584 I slot   operator(): id  0 | task 5 | new prompt, n_ctx_slot = 262144, n_keep = 0, task.n_tokens = 43
+0.25.337.173 I slot   operator(): id  0 | task 5 | restored context checkpoint (pos_min = 38, pos_max = 38, n_tokens = 39, n_past = 39, size = 180.923 MiB)
+0.25.475.527 I slot create_check: id  0 | task 5 | created context checkpoint 2 of 32 (pos_min = 38, pos_max = 38, n_tokens = 39, size = 180.923 MiB)
+0.25.558.034 I slot print_timing: id  0 | task 5 | prompt eval time =     292.64 ms /     4 tokens (   73.16 ms per token,    13.67 tokens per second)
+0.25.591.427 I slot   operator(): id  0 | task 8 | new prompt, n_ctx_slot = 262144, n_keep = 0, task.n_tokens = 43
+0.25.712.493 I slot   operator(): id  0 | task 8 | restored context checkpoint (pos_min = 38, pos_max = 38, n_tokens = 39, n_past = 39, size = 180.923 MiB)
+0.25.850.762 I slot create_check: id  0 | task 8 | created context checkpoint 2 of 32 (pos_min = 38, pos_max = 38, n_tokens = 39, size = 180.923 MiB)
+0.25.928.805 I slot print_timing: id  0 | task 8 | prompt eval time =     294.04 ms /     4 tokens (   73.51 ms per token,    13.60 tokens per second)
+0.25.989.198 I slot   operator(): id  0 | task 11 | new prompt, n_ctx_slot = 262144, n_keep = 0, task.n_tokens = 1123
 0.26.109.681 I slot   operator(): id  0 | task 11 | restored context checkpoint (pos_min = 29, pos_max = 29, n_tokens = 30, n_past = 30, size = 180.747 MiB)
 0.26.251.866 I slot create_check: id  0 | task 11 | created context checkpoint 1 of 32 (pos_min = 29, pos_max = 29, n_tokens = 30, size = 180.747 MiB)
 0.27.532.430 I slot create_check: id  0 | task 11 | created context checkpoint 2 of 32 (pos_min = 1118, pos_max = 1118, n_tokens = 1119, size = 202.042 MiB)
+0.27.609.190 I slot print_timing: id  0 | task 11 | prompt eval time =    1573.68 ms /  1093 tokens (    1.44 ms per token,   694.55 tokens per second)
+0.27.654.220 I slot   operator(): id  0 | task 15 | new prompt, n_ctx_slot = 262144, n_keep = 0, task.n_tokens = 1123
 0.27.787.138 I slot   operator(): id  0 | task 15 | restored context checkpoint (pos_min = 1118, pos_max = 1118, n_tokens = 1119, n_past = 1119, size = 202.042 MiB)
 0.27.942.330 I slot create_check: id  0 | task 15 | created context checkpoint 2 of 32 (pos_min = 1118, pos_max = 1118, n_tokens = 1119, size = 202.042 MiB)
 0.28.024.146 I slot print_timing: id  0 | task 15 | prompt eval time =     322.98 ms /     4 tokens (   80.74 ms per token,    12.38 tokens per second)

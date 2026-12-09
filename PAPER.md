@@ -487,14 +487,16 @@ context each. That last figure is arithmetic on the law, not a measurement; the
 one slot is what blocked measuring it.
 
 **The pool has a ceiling, and it is the header, not the card.** By bytes,
-786 432 tokens of KV fit in 40 GiB. The server will not give them. `-c 524288`
-at one slot loads, answers health, and then caps the slot at the model's
-trained context: `the slot context (524288) exceeds the training context of the
-model (262144) - capping`, `/props` returns 262 144, and residency rises from
-27 787 to 34 231 MiB — **6.3 GiB of KV allocated for a pool nothing can
-address**. So `-np 8` does not divide a pool that could be enlarged; it divides
-the 262 144-token ceiling into 32 768-token shares, and a prompt above its share
-is an HTTP 400. The card has room; the weights do not.
+786 432 tokens of KV fit in 40 GiB. The server will not give one slot more than
+the trained context. `-c 524288` at one slot loads, answers health, and then
+caps the slot before it initialises: `the slot context (524288) exceeds the
+training context of the model (262144) - capping`, `/props` returns 262 144, and
+residency rises from 27 571 to 34 229 MiB — **6.5 GiB more on the card for no
+more context**. The cap is per slot, so it binds when one slot's share would
+exceed 262 144: at `-np 1` above 262 144, at `-np 2` above 524 288. Below that
+the pool can grow to the 786 432 tokens the card affords, which is 12 slots of
+64 k. What it cannot do is give a single request more than the model was
+trained on. The card has room; the weights do not.
 
 The last two rows are the paper missing a term. A served call pays prompt
 processing before it emits a token, and the three-term price has no prompt term.
@@ -526,7 +528,7 @@ The server prints a line when a phase finishes, so a phase is the gap that
 | segment | ms |
 |---|---:|
 | restore print → sampler print | 0.02 |
-| sampler print → **created checkpoint** print | **116.9** |
+| sampler print → **created checkpoint** print | **116.4** |
 | created → `sched_reserve` | 3.1 |
 | reserve → `prompt eval time` (four tokens plus the first sample) | 108.0 |
 
@@ -542,29 +544,36 @@ exact buffer five ways:
 
 | path | ms | GB/s |
 |---|---:|---:|
-| device → device | **0.239** | 612.3 |
-| device → page-locked host | 93.6 | 1.6 |
-| device → pageable host | 94.0 | 1.6 |
-| page-locked host → device | 98.6 | 1.5 |
-| device → host, 96 pieces with a sync each | 95.0 | 1.5 |
+| device → device | **0.240** | 655 |
+| device → page-locked host | 93.6 | 1.68 |
+| device → pageable host | 94.0 | 1.67 |
+| page-locked host → device | 98.6 | 1.59 |
+| device → host, 96 pieces with a sync each | 94.8 | 1.66 |
+
+GB/s here is decimal, bytes over 1e9; hinted as GiB/s the same rows read 612 and
+1.56, and the two units cannot go in one ratio.
 
 The rate does not depend on the amount: 4, 37, 149.6 and 600 MiB move at
-1.5–1.6 GB/s, and 600 MiB takes 4.0× the time of 149.6 MiB. A call-shape or
+1.67–1.68 GB/s, and 600 MiB takes 4.0× the time of 149.6 MiB. A call-shape or
 allocation effect would not be flat over a 150× range.
 
-The card copies the buffer in a quarter of a millisecond and the link moves it
-in ninety-three. The checkpoint's three measured sizes divide by the second
-rate and nothing else: 149.626 MiB in 116.9 ms, 180.747 in 142.2 ms (measured
-with `--cache-ram 0`) and 202.042 in 155.2 ms, all **1.35 GB/s ± 2 %**, so the
-save runs at 84 % of a raw host copy and 1.25× the raw transfer once
-bookkeeping is added. The correct comparison was never HBM. It is the host
-link.
+The card copies the buffer in a quarter of a millisecond — 0.239 ms, the median
+of five runs that stay within 0.4 % of each other — and the link moves it in
+ninety-three. The checkpoint's three measured sizes divide by one rate and
+nothing else: 149.626 MiB in 116.4 ms, 180.747 in 142.2 ms (measured with
+`--cache-ram 0`) and 202.042 in 155.2 ms, all **1.35 GB/s ± 2 %**. That is 80 %
+of a raw host copy, i.e. 1.24× the raw transfer once restore and bookkeeping
+are added. A second, independent test agrees: raising the checkpoint by
+21.3 MiB raises the same four-token prompt by 29.6 ms, which is 1.51 GB/s if
+the prompt both restores and saves. The correct comparison was never HBM. It
+is the host link.
 
-That link is `PCIe 2.0 x4`. The card is a Gen2 x16 endpoint, but it sits in a
-port wired x4, so this slot cannot be widened and the wire is 1.6 GB/s. In a
-x16 slot the card would reach 6.4 GB/s and the same 117 ms charge would be
-29.2 ms (58.4 ms at x8); that is a hardware fix which keeps every byte of
-prefix reuse, where `-ctxcp 0` buys the same 161 ms by deleting the cache.
+That link is `PCIe 2.0 x4`: an x16 card in a port wired x4, so this slot cannot
+be widened and the wire moves 1.68 GB/s. The endpoint's capability register is
+unreliable — sysfs says Gen1 while the link trains at Gen2 — so the x16
+projection is a pair: 29.2 ms if the link repeats Gen2, 58.4 ms if the Gen1
+register is real. Either is a hardware fix that keeps every byte of prefix
+reuse, where `-ctxcp 0` buys the same 161 ms by deleting the cache.
 
 `--cache-ram 0` is not that fix. With the prompt cache disabled the checkpoint
 is still created, still crosses the link, and a four-token prompt costs 292.6
@@ -703,7 +712,7 @@ during the work:
 | served-lane check | `src/served_lane.py` | the law against a live API's own timings, and the slot count |
 | transport benchmark | `src/bench_transport.py` | in-process dispatch against subprocess spawn |
 | reproduction | `src/reproduce.py` | regenerates `tables/` |
-| contract tests | `tests/test_contract.py` | 73 assertions tied to raw files |
+| contract tests | `tests/test_contract.py` | 73 tests tied to raw files |
 | raw data | `data/raw/` | every measurement quoted, with checksums |
 | served-lane captures | `data/raw/served-lane/` | concurrency, per-request split, prefill curve |
 | measurement guide | `docs/MEASUREMENT.md` | how to re-run on hardware |
